@@ -312,6 +312,7 @@ struct WidgetCard<Content: View>: View {
     let content: Content
     @State private var hover = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.cardStyle) private var style
 
     init(width: CGFloat = 150, @ViewBuilder content: () -> Content) {
         self.width = width
@@ -324,18 +325,22 @@ struct WidgetCard<Content: View>: View {
             .frame(width: width, height: 168, alignment: .topLeading)
             .background {
                 if scheme == .light {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(Color.white.opacity(hover ? 1 : 0.85))
+                    let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    shape
+                        .fill(.ultraThinMaterial)
+                        .opacity(style.blur)
+                        .overlay(shape.fill(Color.white.opacity(min(1, 0.3 + style.darkness * 0.9 + (hover ? 0.1 : 0)))))
                         .shadow(color: .black.opacity(hover ? 0.12 : 0.07), radius: hover ? 10 : 6, y: 3)
                 } else {
                     // Buzlu cam: bulanık zemin + koyu ton + üstte hafif ışık
                     let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
                     shape
                         .fill(.ultraThinMaterial)
-                        .overlay(shape.fill(Color.black.opacity(hover ? 0.40 : 0.48)))
+                        .opacity(style.blur)                // buzlu cam miktarı (ayarlardan)
+                        .overlay(shape.fill(Color.black.opacity(max(0, style.darkness - (hover ? 0.06 : 0)))))
                         .overlay(shape.fill(LinearGradient(colors: [Color.white.opacity(hover ? 0.10 : 0.07), .clear],
                                                            startPoint: .top, endPoint: .center)))
-                        .shadow(color: .black.opacity(0.3), radius: 10, y: 4)
+                        .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
                 }
             }
             .overlay(

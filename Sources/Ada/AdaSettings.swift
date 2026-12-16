@@ -269,6 +269,8 @@ final class AdaSettings: ObservableObject {
     @Published var shortcutNames: [String] { didSet { d.set(shortcutNames, forKey: "shortcutNames") } }
     @Published var meetingAlert: Bool { didSet { d.set(meetingAlert, forKey: "meetingAlert") } }
     @Published var dynamicBackdrop: Bool { didSet { d.set(dynamicBackdrop, forKey: "dynamicBackdrop") } }
+    @Published var cardDarkness: Double { didSet { d.set(cardDarkness, forKey: "cardDarkness") } }
+    @Published var cardBlur: Double { didSet { d.set(cardBlur, forKey: "cardBlur") } }
 
     // Güncellemeler
     @Published var autoCheckUpdates: Bool { didSet { d.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
@@ -309,6 +311,8 @@ final class AdaSettings: ObservableObject {
             "shortcutNames": [String](),
             "meetingAlert": true,
             "dynamicBackdrop": true,
+            "cardDarkness": 0.16,
+            "cardBlur": 0.6,
             "autoCheckUpdates": true,
             "autoInstallUpdates": true,
             "pomodoroWork": 25,
@@ -362,6 +366,8 @@ final class AdaSettings: ObservableObject {
         shortcutNames = d.stringArray(forKey: "shortcutNames") ?? []
         meetingAlert = d.bool(forKey: "meetingAlert")
         dynamicBackdrop = d.bool(forKey: "dynamicBackdrop")
+        cardDarkness = d.double(forKey: "cardDarkness")
+        cardBlur = d.double(forKey: "cardBlur")
         autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")
         autoInstallUpdates = d.bool(forKey: "autoInstallUpdates")
     }

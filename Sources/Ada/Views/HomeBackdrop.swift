@@ -19,8 +19,8 @@ struct HomeBackdrop: View {
             let edge = isLight ? Color.white : Color.black
             LinearGradient(stops: [
                 .init(color: edge.opacity(isLight ? 0.55 : 0.65), location: 0),
-                .init(color: edge.opacity(isLight ? 0.2 : 0.3), location: 0.3),
-                .init(color: edge.opacity(isLight ? 0.3 : 0.45), location: 1)
+                .init(color: edge.opacity(isLight ? 0.2 : 0.22), location: 0.3),
+                .init(color: edge.opacity(isLight ? 0.3 : 0.38), location: 1)
             ], startPoint: .top, endPoint: .bottom)
         }
         .allowsHitTesting(false)

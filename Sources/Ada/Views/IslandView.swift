@@ -65,6 +65,7 @@ struct IslandView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .foregroundStyle(.primary)
         .environment(\.colorScheme, lightExpanded ? .light : .dark)
+        .environment(\.cardStyle, CardStyle(darkness: settings.cardDarkness, blur: settings.cardBlur))
         .animation(.easeInOut(duration: 0.35), value: lightExpanded)
         .animation(anim, value: model.expanded)
         .animation(anim, value: model.hasLiveActivity)

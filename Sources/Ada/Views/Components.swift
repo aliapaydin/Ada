@@ -1,5 +1,23 @@
 import SwiftUI
 
+// MARK: - Widget kartı stili (Ayarlar › Görünüm)
+
+struct CardStyle: Equatable {
+    var darkness: Double = 0.16     // 0 … 0.8
+    var blur: Double = 0.6          // 0 … 1
+}
+
+private struct CardStyleKey: EnvironmentKey {
+    static let defaultValue = CardStyle()
+}
+
+extension EnvironmentValues {
+    var cardStyle: CardStyle {
+        get { self[CardStyleKey.self] }
+        set { self[CardStyleKey.self] = newValue }
+    }
+}
+
 // MARK: - Geçişler
 
 struct BlurFade: ViewModifier {

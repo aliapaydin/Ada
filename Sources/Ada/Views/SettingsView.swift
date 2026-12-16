@@ -202,6 +202,30 @@ struct AppearancePane: View {
                 Toggle("Ana sayfada hava durumuna ve saate göre canlı arka plan", isOn: $settings.dynamicBackdrop)
             }
 
+            Section {
+                LabeledSlider(title: "Widget koyuluğu", value: $settings.cardDarkness, range: 0...0.8) {
+                    "%\(Int(($0 * 100).rounded()))"
+                }
+                LabeledSlider(title: "Buzlu cam (bulanıklık)", value: $settings.cardBlur, range: 0...1) {
+                    "%\(Int(($0 * 100).rounded()))"
+                }
+                HStack {
+                    Spacer()
+                    Button("Varsayılana dön") {
+                        withAnimation(.smooth) {
+                            settings.cardDarkness = 0.16
+                            settings.cardBlur = 0.6
+                        }
+                    }
+                }
+            } header: {
+                Text("Widget kartları")
+            } footer: {
+                Text("Ayarlar açıkken adanın üstüne gelip değişikliği canlı görebilirsin. Açık temada koyuluk, kartın beyazlığını belirler.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Boyut ve davranış") {
                 LabeledSlider(title: "Açık genişlik", value: $settings.expandedWidth, range: 580...820) {
                     "\(Int($0)) pt"
