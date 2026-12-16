@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.aliapaydin.ada</string>
+    <key>CFBundleName</key>
+    <string>Ada</string>
+    <key>CFBundleDisplayName</key>
+    <string>Ada</string>
+    <key>CFBundleExecutable</key>
+    <string>Ada</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.5</string>
+    <key>CFBundleVersion</key>
+    <string>5</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Ada, çalan şarkıyı göstermek ve kontrol etmek için Spotify, Music ve tarayıcılara erişir.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Ada, Ayna widget'ında kamera önizlemesi göstermek için kameraya erişir.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Ada, yaklaşan etkinliklerini takvim widget'ında göstermek için takvimine erişir.</string>
+</dict>
+</plist>

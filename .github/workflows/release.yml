@@ -1,0 +1,38 @@
+name: Yayınla
+
+# "v0.6" gibi bir etiket gönderildiğinde Ada.app'i derler ve GitHub Release olarak yayınlar.
+# Ada içindeki otomatik güncelleyici bu sürümleri okur.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sürüm numarasını etiketten al
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" Resources/Info.plist
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Derle
+        run: ./build-app.sh
+
+      - name: Paketle
+        run: |
+          cd build
+          ditto -c -k --keepParent Ada.app Ada.zip
+
+      - name: Release oluştur
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Ada ${{ env.VERSION }}
+          files: build/Ada.zip
+          generate_release_notes: true
