@@ -107,6 +107,13 @@ struct HomeView: View {
         case .launcher: LauncherWidget(settings: settings)
         case .quote: QuoteWidget(model: model)
         case .github: GitHubWidget(github: model.github)
+        case .meeting: MeetingWidget(calendar: model.calendar, accent: model.accent)
+        case .colorPicker: ColorPickerWidget(palette: model.palette)
+        case .shortcuts: ShortcutsWidget(shortcuts: model.shortcuts, settings: settings)
+        case .flights: FlightsWidget(flights: model.flights, accent: model.accent)
+        case .sky: SkyWidget(weather: model.weather)
+        case .devices: DevicesWidget(devices: model.devices, stats: model.stats)
+        case .news: NewsWidget(news: model.news)
         }
     }
 }

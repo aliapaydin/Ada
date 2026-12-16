@@ -17,9 +17,11 @@ ekolayzeri ya da geri sayımı notch'un iki yanında gösterir.
 ## Özellikler
 
 - **🎵 Medya:** Spotify, Apple Music ve tarayıcıdaki Spotify Web / YouTube / YouTube Music / SoundCloud. Kapaktan renk alan arka plan parlaması, akıcı ilerleme çubuğu.
-- **⏱ Zamanlayıcı sekmesi:** Zamanlayıcı, turlu kronometre ve Odak (Pomodoro) modları.
+- **⏱ Zamanlayıcı sekmesi:** Zamanlayıcı, turlu kronometre, Odak (Pomodoro) ve gün sayan Geri sayım.
+- **🌅 Canlı ana sayfa:** Arka plan günün saatine (gün doğumu/batımı) ve hava durumuna göre değişir: yıldızlar, kayan yıldız, güneş ışınları, bulut, yağmur, kar, sis, şimşek.
+- **📸 Ekran görüntüsü:** Başlıktaki butonla bölge seç; masaüstüne, panoya ve rafa.
 - **📥 Bildirimler:** Yerel ağdan HTTP ile bildirim gönder (Raspberry Pi, script'ler, CI…); zamanlayıcı, odak ve su hatırlatmaları da buraya düşer.
-- **🧩 Widget kütüphanesi:** Saat, hava durumu, ay takvimi, etkinlikler, pil, sistem, hızlı not, pano geçmişi, dosya rafı, ayna, döviz ve altın, dünya saatleri, METAR, ağ hızı, su takibi, uygulama başlatıcı, günün sözü, GitHub katkıları.
+- **🧩 Widget kütüphanesi:** Saat, hava durumu, ay takvimi, etkinlikler, pil, sistem, hızlı not, pano geçmişi, dosya rafı, ayna, döviz ve altın, dünya saatleri, METAR, ağ hızı, su takibi, uygulama başlatıcı, günün sözü, GitHub katkıları, sıradaki toplantı (tek tıkla katıl), renk seçici, kestirmeler, tepemdeki uçaklar (radar), gökyüzü (ay evresi, gün doğumu/batımı), cihaz pilleri, haber başlıkları.
 - **✋ Düzenleme modu:** Ayarlar açıkken widget'lar titrer; sürükleyip sırala, ➖ ile kaldır.
 - **🌗 Açık / koyu tema**, üç animasyon stili, kapak rengine göre vurgu.
 - **🔄 Otomatik güncelleme:** Yeni sürüm çıkınca kendini günceller.
@@ -77,7 +79,7 @@ Python örneği: `examples/ada_notify.py`. Port ve token Ayarlar › Bildirimler
 
 ## Teşekkürler
 
-Open-Meteo · Frankfurter (ECB) · xaus.com · aviationweather.gov · github-contributions-api
+Open-Meteo · Frankfurter (ECB) · xaus.com · aviationweather.gov · OpenSky Network · github-contributions-api
 
 ## Lisans
 

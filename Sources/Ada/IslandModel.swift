@@ -13,13 +13,14 @@ struct IslandMessage: Identifiable, Decodable {
 }
 
 enum TimerMode: String, CaseIterable {
-    case timer, stopwatch, focus
+    case timer, stopwatch, focus, countdown
 
     var title: String {
         switch self {
         case .timer: return "Zamanlayıcı"
         case .stopwatch: return "Kronometre"
         case .focus: return "Odak"
+        case .countdown: return "Geri sayım"
         }
     }
 
@@ -28,6 +29,7 @@ enum TimerMode: String, CaseIterable {
         case .timer: return "timer"
         case .stopwatch: return "stopwatch"
         case .focus: return "brain.head.profile"
+        case .countdown: return "calendar.badge.clock"
         }
     }
 }
@@ -80,6 +82,7 @@ final class IslandModel: ObservableObject {
     var peeking = false
 
     var openSettings: @MainActor () -> Void = {}
+    var takeScreenshot: @MainActor () -> Void = {}
     var sendTestNotification: @MainActor () -> Void = {}
 
     let settings: AdaSettings
@@ -99,6 +102,12 @@ final class IslandModel: ObservableObject {
     let github: GitHubService
     let stopwatch: StopwatchController
     let updater: Updater
+    let palette: ColorPalette
+    let shortcuts: ShortcutsService
+    let flights: FlightService
+    let devices: DeviceBatteryService
+    let news: NewsService
+    let countdowns: CountdownStore
 
     let expandedHeight: CGFloat = 250
     /// Kapalıyken notch'un iki yanında açılan "canlı aktivite" alanı
@@ -124,6 +133,12 @@ final class IslandModel: ObservableObject {
         github = GitHubService()
         stopwatch = StopwatchController()
         updater = Updater()
+        palette = ColorPalette()
+        shortcuts = ShortcutsService()
+        flights = FlightService()
+        devices = DeviceBatteryService()
+        news = NewsService()
+        countdowns = CountdownStore()
     }
 
     var expandedSize: CGSize {

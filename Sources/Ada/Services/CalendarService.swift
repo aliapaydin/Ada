@@ -11,6 +11,8 @@ final class CalendarService: ObservableObject {
         let end: Date
         let color: Color
         let allDay: Bool
+        var joinURL: URL? = nil
+        var location: String? = nil
     }
 
     enum Status { case unknown, ok, denied, unavailable }
@@ -56,6 +58,40 @@ final class CalendarService: ObservableObject {
         }
     }
 
+    /// Bir sonraki (tüm gün olmayan) toplantı: sürüyorsa o, yoksa 24 saat içindeki ilk
+    var nextMeeting: Item? {
+        let now = Date()
+        return events.first { !$0.allDay && $0.end > now && $0.start < now.addingTimeInterval(24 * 3600) }
+    }
+
+    static func item(from ev: EKEvent) -> Item {
+        var item = Item(id: ev.eventIdentifier ?? UUID().uuidString,
+                        title: ev.title ?? "Etkinlik",
+                        start: ev.startDate,
+                        end: ev.endDate,
+                        color: Color(nsColor: ev.calendar?.color ?? .systemBlue),
+                        allDay: ev.isAllDay)
+        item.location = ev.location
+        item.joinURL = joinURL(in: [ev.url?.absoluteString, ev.location, ev.notes].compactMap { $0 })
+        return item
+    }
+
+    /// Teams / Zoom / Meet / Webex bağlantısını metinlerde bul
+    static func joinURL(in texts: [String]) -> URL? {
+        let hosts = ["teams.microsoft.com", "teams.live.com", "zoom.us", "meet.google.com", "webex.com", "whereby.com"]
+        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
+        for text in texts {
+            let range = NSRange(text.startIndex..., in: text)
+            for match in detector.matches(in: text, range: range) {
+                if let url = match.url, let host = url.host?.lowercased(),
+                   hosts.contains(where: { host.hasSuffix($0) }) {
+                    return url
+                }
+            }
+        }
+        return nil
+    }
+
     func shiftMonth(_ delta: Int) {
         monthForward = delta > 0
         hoveredDay = nil
@@ -82,12 +118,7 @@ final class CalendarService: ObservableObject {
         for ev in store.events(matching: predicate).sorted(by: { $0.startDate < $1.startDate }) {
             let day = cal.component(.day, from: max(ev.startDate, interval.start))
             result[day, default: []].append(
-                Item(id: ev.eventIdentifier ?? UUID().uuidString,
-                     title: ev.title ?? "Etkinlik",
-                     start: ev.startDate,
-                     end: ev.endDate,
-                     color: Color(nsColor: ev.calendar?.color ?? .systemBlue),
-                     allDay: ev.isAllDay))
+                Self.item(from: ev))
         }
         monthCache[key] = result
         return result
@@ -104,12 +135,7 @@ final class CalendarService: ObservableObject {
             .sorted { $0.startDate < $1.startDate }
             .prefix(6)
             .map { ev in
-                Item(id: ev.eventIdentifier ?? UUID().uuidString,
-                     title: ev.title ?? "Etkinlik",
-                     start: ev.startDate,
-                     end: ev.endDate,
-                     color: Color(nsColor: ev.calendar?.color ?? .systemBlue),
-                     allDay: ev.isAllDay)
+                Self.item(from: ev)
             }
     }
 }

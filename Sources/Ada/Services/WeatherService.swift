@@ -10,6 +10,10 @@ final class WeatherService: ObservableObject {
         var isDay: Bool
         var high: Double
         var low: Double
+        var sunrise: Date?
+        var sunset: Date?
+        var latitude: Double
+        var longitude: Double
 
         var symbol: String { WeatherService.symbol(for: code, isDay: isDay) }
         var summary: String { WeatherService.summary(for: code) }
@@ -61,18 +65,26 @@ final class WeatherService: ObservableObject {
                 URLQueryItem(name: "latitude", value: String(coord.lat)),
                 URLQueryItem(name: "longitude", value: String(coord.lon)),
                 URLQueryItem(name: "current", value: "temperature_2m,weather_code,is_day"),
-                URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min"),
+                URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min,sunrise,sunset"),
                 URLQueryItem(name: "timezone", value: "auto"),
                 URLQueryItem(name: "forecast_days", value: "1")
             ]
             let (data, _) = try await URLSession.shared.data(from: forecast.url!)
             let f = try JSONDecoder().decode(ForecastResponse.self, from: data)
+            let local = DateFormatter()
+            local.dateFormat = "yyyy-MM-dd'T'HH:mm"
+            local.locale = Locale(identifier: "en_US_POSIX")
+            local.timeZone = TimeZone(secondsFromGMT: f.utc_offset_seconds ?? 0)
             current = Current(city: coord.name,
                               temperature: f.current.temperature_2m,
                               code: f.current.weather_code,
                               isDay: f.current.is_day == 1,
                               high: f.daily.temperature_2m_max.first ?? f.current.temperature_2m,
-                              low: f.daily.temperature_2m_min.first ?? f.current.temperature_2m)
+                              low: f.daily.temperature_2m_min.first ?? f.current.temperature_2m,
+                              sunrise: f.daily.sunrise?.first.flatMap { local.date(from: $0) },
+                              sunset: f.daily.sunset?.first.flatMap { local.date(from: $0) },
+                              latitude: coord.lat,
+                              longitude: coord.lon)
             failed = false
         } catch {
             failed = true
@@ -126,7 +138,10 @@ private struct ForecastResponse: Decodable {
     struct DailyBlock: Decodable {
         let temperature_2m_max: [Double]
         let temperature_2m_min: [Double]
+        let sunrise: [String]?
+        let sunset: [String]?
     }
     let current: CurrentBlock
     let daily: DailyBlock
+    let utc_offset_seconds: Int?
 }

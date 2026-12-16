@@ -115,6 +115,9 @@ struct TimerView: View {
                 case .focus:
                     FocusPanel(pomodoro: pomodoro)
                         .transition(.blurFade.combined(with: .offset(x: 12)))
+                case .countdown:
+                    CountdownDaysPanel(store: model.countdowns, accent: model.accent)
+                        .transition(.blurFade.combined(with: .offset(x: 12)))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -126,6 +129,7 @@ struct TimerView: View {
         case .timer: return timer.isRunning
         case .stopwatch: return stopwatch.running
         case .focus: return pomodoro.running
+        case .countdown: return false
         }
     }
 }

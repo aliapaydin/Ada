@@ -24,8 +24,12 @@ struct IslandView: View {
     /// Açık tema yalnızca ada açıkken: kapalıyken notch'la kaynaşması için hep siyah
     private var lightExpanded: Bool { model.isLight && model.expanded }
 
+    private var showBackdrop: Bool {
+        model.expanded && model.tab == .home && settings.dynamicBackdrop
+    }
+
     private var showGlow: Bool {
-        model.expanded && settings.artworkGlow && media.track != nil
+        model.expanded && settings.artworkGlow && media.track != nil && !showBackdrop
             && (model.tab == .media || model.tab == .home)
     }
 
@@ -35,6 +39,11 @@ struct IslandView: View {
             shape.fill(LinearGradient(colors: [Color(white: 0.995), Color(red: 0.93, green: 0.94, blue: 0.965)],
                                       startPoint: .top, endPoint: .bottom))
                 .opacity(lightExpanded ? 1 : 0)
+
+            if showBackdrop {
+                HomeBackdrop(weather: model.weather, isLight: lightExpanded)
+                    .transition(.opacity.animation(.easeInOut(duration: 0.6)))
+            }
 
             if showGlow {
                 GlowBackground(color: model.accent,
@@ -288,6 +297,9 @@ struct HeaderBar: View {
                             .foregroundStyle(Color.primary.opacity(0.75))
                             .padding(.trailing, 4)
                     }
+                }
+                HeaderIcon(symbol: "camera.viewfinder", help: "Ekran görüntüsü al (masaüstüne, panoya ve rafa)") {
+                    model.takeScreenshot()
                 }
                 HeaderIcon(symbol: "gearshape.fill", help: "Ayarlar") { model.openSettings() }
                 HeaderIcon(symbol: "power", help: "Ada'yı kapat") { NSApp.terminate(nil) }

@@ -85,6 +85,7 @@ enum StartTab: String, CaseIterable, Identifiable {
 enum WidgetKind: String, CaseIterable, Identifiable {
     case clock, weather, calendar, battery, system, note
     case month, clipboard, shelf, mirror, currency, worldClock, metar, network, water, launcher, quote, github
+    case meeting, colorPicker, shortcuts, flights, sky, devices, news
 
     var id: String { rawValue }
 
@@ -108,6 +109,13 @@ enum WidgetKind: String, CaseIterable, Identifiable {
         case .launcher: return "Uygulama başlatıcı"
         case .quote: return "Günün sözü"
         case .github: return "GitHub katkıları"
+        case .meeting: return "Sıradaki toplantı"
+        case .colorPicker: return "Renk seçici"
+        case .shortcuts: return "Kestirmeler"
+        case .flights: return "Tepemdeki uçaklar"
+        case .sky: return "Gökyüzü"
+        case .devices: return "Cihaz pilleri"
+        case .news: return "Haber başlıkları"
         }
     }
 
@@ -131,6 +139,13 @@ enum WidgetKind: String, CaseIterable, Identifiable {
         case .launcher: return "Sık kullandığın uygulamalar tek tıkta"
         case .quote: return "Her gün yeni bir söz"
         case .github: return "Son haftaların katkı ızgarası ve seri"
+        case .meeting: return "Bir sonraki toplantıya geri sayım, tek tıkla Teams/Zoom/Meet'e katıl"
+        case .colorPicker: return "Ekrandan renk al, HEX/RGB kopyala, son renkler paleti"
+        case .shortcuts: return "Kestirmeler uygulamasındaki kısayolları tek tıkla çalıştır"
+        case .flights: return "Bulunduğun bölgenin üstündeki uçaklar, dönen radar"
+        case .sky: return "Ayın evresi, gün doğumu / batımı ve gün uzunluğu"
+        case .devices: return "AirPods, Magic Mouse, klavye pilleri ve disk alanı"
+        case .news: return "RSS kaynaklarından kısa başlıklar, kayan sayfalar"
         }
     }
 
@@ -154,6 +169,13 @@ enum WidgetKind: String, CaseIterable, Identifiable {
         case .launcher: return "square.grid.3x3.fill"
         case .quote: return "quote.bubble.fill"
         case .github: return "chevron.left.forwardslash.chevron.right"
+        case .meeting: return "video.fill"
+        case .colorPicker: return "eyedropper.halffull"
+        case .shortcuts: return "square.stack.3d.up.fill"
+        case .flights: return "airplane.departure"
+        case .sky: return "moon.stars.fill"
+        case .devices: return "airpodspro"
+        case .news: return "newspaper.fill"
         }
     }
 
@@ -177,6 +199,13 @@ enum WidgetKind: String, CaseIterable, Identifiable {
         case .launcher: return .purple
         case .quote: return .pink
         case .github: return .green
+        case .meeting: return .blue
+        case .colorPicker: return .pink
+        case .shortcuts: return .purple
+        case .flights: return .cyan
+        case .sky: return .indigo
+        case .devices: return .green
+        case .news: return .orange
         }
     }
 }
@@ -235,6 +264,12 @@ final class AdaSettings: ObservableObject {
     @Published var pomodoroLongBreak: Int { didSet { d.set(pomodoroLongBreak, forKey: "pomodoroLongBreak") } }
     @Published var launcherApps: [String] { didSet { d.set(launcherApps, forKey: "launcherApps") } }
 
+    // Yeni widget ayarları
+    @Published var newsFeeds: String { didSet { d.set(newsFeeds, forKey: "newsFeeds") } }
+    @Published var shortcutNames: [String] { didSet { d.set(shortcutNames, forKey: "shortcutNames") } }
+    @Published var meetingAlert: Bool { didSet { d.set(meetingAlert, forKey: "meetingAlert") } }
+    @Published var dynamicBackdrop: Bool { didSet { d.set(dynamicBackdrop, forKey: "dynamicBackdrop") } }
+
     // Güncellemeler
     @Published var autoCheckUpdates: Bool { didSet { d.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
     @Published var autoInstallUpdates: Bool { didSet { d.set(autoInstallUpdates, forKey: "autoInstallUpdates") } }
@@ -270,6 +305,10 @@ final class AdaSettings: ObservableObject {
             "githubUser": "aliapaydin",
             "waterGoal": 8,
             "waterReminderMinutes": 60,
+            "newsFeeds": "https://feeds.bbci.co.uk/turkce/rss.xml, https://www.theverge.com/rss/index.xml",
+            "shortcutNames": [String](),
+            "meetingAlert": true,
+            "dynamicBackdrop": true,
             "autoCheckUpdates": true,
             "autoInstallUpdates": true,
             "pomodoroWork": 25,
@@ -319,8 +358,19 @@ final class AdaSettings: ObservableObject {
         pomodoroShortBreak = max(1, d.integer(forKey: "pomodoroShortBreak"))
         pomodoroLongBreak = max(1, d.integer(forKey: "pomodoroLongBreak"))
         launcherApps = d.stringArray(forKey: "launcherApps") ?? []
+        newsFeeds = d.string(forKey: "newsFeeds") ?? ""
+        shortcutNames = d.stringArray(forKey: "shortcutNames") ?? []
+        meetingAlert = d.bool(forKey: "meetingAlert")
+        dynamicBackdrop = d.bool(forKey: "dynamicBackdrop")
         autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")
         autoInstallUpdates = d.bool(forKey: "autoInstallUpdates")
+    }
+
+    var newsFeedList: [String] {
+        newsFeeds
+            .components(separatedBy: CharacterSet(charactersIn: ", \n"))
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.hasPrefix("http") }
     }
 
     var worldClockZones: [TimeZone] {

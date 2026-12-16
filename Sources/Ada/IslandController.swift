@@ -63,6 +63,8 @@ final class IslandController {
     private var peekWork: DispatchWorkItem?
     private var server: NotificationServer?
     private var dragPoll: Timer?
+    private var meetingTimer: Timer?
+    private var alertedMeetings = Set<String>()
     private var dragCountAtRest = 0
     private var settingsWindow: NSWindow?
 
@@ -86,6 +88,7 @@ final class IslandController {
         self.panel = panel
 
         model.openSettings = { [weak self] in self?.openSettings() }
+        model.takeScreenshot = { [weak self] in self?.screenshot() }
         model.sendTestNotification = { [weak self] in
             self?.deliver(IslandMessage(title: "Merhaba 👋", body: "Bu bir test bildirimi, her şey yolunda.",
                                         app: "Ada", icon: "sparkles"))
@@ -136,6 +139,28 @@ final class IslandController {
             .debounce(for: .seconds(1), scheduler: RunLoop.main)
             .sink { [weak self] station in self?.model.metar.refresh(station: station) }
             .store(in: &bag)
+
+        settings.$newsFeeds
+            .removeDuplicates()
+            .dropFirst()
+            .debounce(for: .seconds(1.5), scheduler: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.model.news.update(feeds: self.settings.newsFeedList)
+            }
+            .store(in: &bag)
+
+        // Uçaklar: konum olarak hava durumu şehrini kullan
+        model.weather.$current
+            .compactMap { $0 }
+            .receive(on: RunLoop.main)
+            .sink { [weak self] w in self?.model.flights.setCenter(lat: w.latitude, lon: w.longitude) }
+            .store(in: &bag)
+
+        // Toplantıdan 5 dk önce haber ver
+        meetingTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkMeeting() }
+        }
 
         settings.$githubUser
             .removeDuplicates()
@@ -202,6 +227,40 @@ final class IslandController {
         if set.contains(.water) { model.water.start() } else { model.water.stop() }
         if set.contains(.github) { model.github.start(user: settings.githubUser) }
         if !set.contains(.mirror) { model.camera.forceStop() }
+        if set.contains(.meeting) { model.calendar.start() }
+        if set.contains(.shortcuts) { model.shortcuts.load() }
+        if set.contains(.flights) {
+            model.flights.start(lat: model.weather.current?.latitude, lon: model.weather.current?.longitude)
+        } else {
+            model.flights.stop()
+        }
+        if set.contains(.devices) { model.devices.start() } else { model.devices.stop() }
+        if set.contains(.news) { model.news.start(feeds: settings.newsFeedList) }
+    }
+
+    private func checkMeeting() {
+        guard settings.meetingAlert, settings.widgets.contains(.meeting),
+              let meeting = model.calendar.nextMeeting else { return }
+        let minutes = meeting.start.timeIntervalSinceNow / 60
+        guard minutes > 0, minutes <= 5, !alertedMeetings.contains(meeting.id) else { return }
+        alertedMeetings.insert(meeting.id)
+        let join = meeting.joinURL.map { " · \(MeetingWidget.service($0)) bağlantısı hazır" } ?? ""
+        deliver(IslandMessage(title: "\(meeting.title) \(Int(minutes.rounded(.up))) dk içinde",
+                              body: "Katılmak için Ana sayfadaki toplantı kartına bas\(join)",
+                              app: "Toplantı", icon: "video.fill"))
+    }
+
+    private func screenshot() {
+        collapse()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard let url = await ScreenshotTaker.capture() else { return }
+            self.model.shelf.add([url])
+            self.deliver(IslandMessage(title: "Ekran görüntüsü alındı 📸",
+                                       body: "Masaüstüne kaydedildi, panoya kopyalandı ve rafa eklendi",
+                                       app: "Ada", icon: "camera.viewfinder"),
+                         playSound: false)
+        }
     }
 
     private func checkDrag() {

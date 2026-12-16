@@ -30,7 +30,8 @@ struct SettingsView: View {
                 case .general: GeneralPane(settings: settings)
                 case .appearance: AppearancePane(settings: settings, model: model)
                 case .media: MediaPane(settings: settings, media: media)
-                case .widgets: WidgetsPane(settings: settings, weather: weather, calendar: calendar)
+                case .widgets: WidgetsPane(settings: settings, weather: weather, calendar: calendar,
+                                           shortcuts: model.shortcuts, countdowns: model.countdowns)
                 case .notifications: NotificationsPane(settings: settings, model: model)
                 case .about: AboutPane(settings: settings, updater: model.updater)
                 }
@@ -198,6 +199,7 @@ struct AppearancePane: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle("Kapak rengiyle arka plan parlaması", isOn: $settings.artworkGlow)
+                Toggle("Ana sayfada hava durumuna ve saate göre canlı arka plan", isOn: $settings.dynamicBackdrop)
             }
 
             Section("Boyut ve davranış") {
@@ -349,6 +351,8 @@ struct WidgetsPane: View {
     @ObservedObject var settings: AdaSettings
     @ObservedObject var weather: WeatherService
     @ObservedObject var calendar: CalendarService
+    @ObservedObject var shortcuts: ShortcutsService
+    @ObservedObject var countdowns: CountdownStore
 
     var body: some View {
         Form {
@@ -422,6 +426,83 @@ struct WidgetsPane: View {
                     Text("Şehir bulunamadı ya da bağlantı yok").foregroundStyle(.orange)
                 }
                 Button("Şimdi yenile") { weather.refresh(city: settings.weatherCity) }
+            }
+
+            Section {
+                Toggle("Toplantıdan 5 dakika önce adayı aç ve haber ver", isOn: $settings.meetingAlert)
+            } header: {
+                Text("Sıradaki toplantı")
+            } footer: {
+                Text("Takvimdeki etkinliğin bağlantısında, konumunda ya da notlarında Teams / Zoom / Meet / Webex linki varsa \"Katıl\" butonu çıkar.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                if shortcuts.all.isEmpty {
+                    Text("Kestirme bulunamadı. Kestirmeler uygulamasında oluşturduktan sonra yenile.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(shortcuts.all, id: \.self) { name in
+                    Toggle(name, isOn: Binding(
+                        get: { settings.shortcutNames.contains(name) },
+                        set: { on in
+                            if on { if !settings.shortcutNames.contains(name) { settings.shortcutNames.append(name) } }
+                            else { settings.shortcutNames.removeAll { $0 == name } }
+                        }))
+                }
+                Button("Listeyi yenile") { shortcuts.load(force: true) }
+            } header: {
+                Text("Kestirmeler")
+            } footer: {
+                Text("Hiçbiri seçili değilse ilk 6 kestirme gösterilir. Widget en fazla 6 tane gösterir.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .onAppear { shortcuts.load() }
+
+            Section {
+                TextField("RSS / Atom adresleri", text: $settings.newsFeeds, axis: .vertical)
+                    .lineLimit(2...5)
+            } header: {
+                Text("Haber kaynakları")
+            } footer: {
+                Text("Virgülle ayır. Ör: https://feeds.bbci.co.uk/turkce/rss.xml")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                ForEach(countdowns.sorted) { event in
+                    HStack {
+                        Text(event.emoji)
+                        VStack(alignment: .leading) {
+                            Text(event.title)
+                            Text(event.date.formatted(.dateTime.day().month(.wide).year().locale(TR.locale)))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Text(event.daysLeft >= 0 ? "\(event.daysLeft) gün" : "geçti")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                        Button { withAnimation(.smooth) { countdowns.remove(event.id) } } label: {
+                            Image(systemName: "minus.circle.fill").foregroundStyle(.red)
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+                AddCountdownForm(store: countdowns)
+            } header: {
+                Text("Geri sayım günleri (Zamanlayıcı sekmesi)")
+            }
+
+            Section {
+                Text("Konum olarak hava durumu şehri kullanılır; 60 km yarıçap taranır. Veri: OpenSky Network (anonim kota sınırlı, 5 dakikada bir yenilenir).")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Tepemdeki uçaklar")
             }
 
             Section {
@@ -522,6 +603,36 @@ struct WidgetsPane: View {
             if let id = Bundle(url: url)?.bundleIdentifier, !settings.launcherApps.contains(id) {
                 settings.launcherApps.append(id)
             }
+        }
+    }
+}
+
+struct AddCountdownForm: View {
+    let store: CountdownStore
+    @State private var title = ""
+    @State private var emoji = "🎉"
+    @State private var date = Calendar.current.date(byAdding: .day, value: 30, to: Date()) ?? Date()
+
+    init(store: CountdownStore) {
+        self.store = store
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            TextField("", text: $emoji)
+                .frame(width: 36)
+                .multilineTextAlignment(.center)
+            TextField("Etkinlik adı (ör. Tatil)", text: $title)
+            DatePicker("", selection: $date, displayedComponents: .date)
+                .labelsHidden()
+                .frame(width: 120)
+            Button("Ekle") {
+                let name = title.trimmingCharacters(in: .whitespaces)
+                guard !name.isEmpty else { return }
+                withAnimation(.smooth) { store.add(title: name, emoji: emoji, date: date) }
+                title = ""
+            }
+            .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
         }
     }
 }
@@ -814,7 +925,7 @@ struct AboutPane: View {
     // MARK: Teşekkürler
 
     private var credits: some View {
-        Text("Veriler: Open-Meteo · Frankfurter (ECB) · xaus.com · aviationweather.gov · github-contributions-api\nSwiftUI ile, bol çay eşliğinde yapıldı ☕️")
+        Text("Veriler: Open-Meteo · Frankfurter (ECB) · xaus.com · aviationweather.gov · OpenSky · github-contributions-api\nSwiftUI ile, bol çay eşliğinde yapıldı ☕️")
             .font(.caption)
             .foregroundStyle(.tertiary)
             .multilineTextAlignment(.center)
