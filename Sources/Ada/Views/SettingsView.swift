@@ -320,11 +320,7 @@ struct MediaPane: View {
                 }
             }
 
-            Section("Kontrol") {
-                AccessibilityRow()
-                Text("Doğrudan kontrol edilemeyen kaynaklarda Ada, klavyenin ⏯ ⏭ ⏮ tuşlarını taklit eder.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            Section("Yenileme") {
                 Picker("Yenileme sıklığı", selection: $settings.pollInterval) {
                     Text("Hızlı (0.5 sn)").tag(0.5)
                     Text("Normal (1 sn)").tag(1.0)
@@ -344,29 +340,6 @@ struct MediaPane: View {
             }
         }
         .formStyle(.grouped)
-    }
-}
-
-struct AccessibilityRow: View {
-    @State private var trusted = false
-
-    init() {}
-
-    var body: some View {
-        HStack {
-            Label("Erişilebilirlik izni (medya tuşları)", systemImage: "keyboard")
-            Spacer()
-            if trusted {
-                Label("Açık", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-            } else {
-                Button("İzin ver") { MediaKeys.requestTrust() }
-            }
-        }
-        .onAppear { trusted = MediaKeys.isTrusted }
-        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
-            trusted = MediaKeys.isTrusted
-        }
     }
 }
 
@@ -637,50 +610,6 @@ struct NotificationsPane: View {
                 TextField("Port", value: $settings.port, format: .number.grouping(.never))
                 TextField("Token (isteğe bağlı)", text: $settings.token)
                 Text("Token koyarsan istekler \"X-Ada-Token\" başlığıyla gelmek zorunda. Yerel ağda önerilir.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                Toggle("Diğer uygulamaların bildirimlerini adada göster", isOn: $settings.captureNotifications)
-                AccessibilityRow()
-                Toggle("Sistem banner'ını gizle (sadece adada görünsün)", isOn: $settings.hideSystemBanners)
-                    .disabled(!settings.captureNotifications)
-                Picker("Hangi uygulamalar", selection: $settings.notificationFilter) {
-                    ForEach(NotificationFilterMode.allCases) { Text($0.title).tag($0) }
-                }
-                .disabled(!settings.captureNotifications)
-                if settings.notificationFilter != .all {
-                    TextField("Uygulama listesi (virgülle)", text: $settings.notificationApps)
-                }
-                if !model.seenApps.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Son görülen uygulamalar (listeye eklemek/çıkarmak için tıkla)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 6) {
-                                ForEach(model.seenApps, id: \.self) { app in
-                                    let inList = settings.notificationAppList.contains { $0.caseInsensitiveCompare(app) == .orderedSame }
-                                    Button {
-                                        settings.toggleNotificationApp(app)
-                                    } label: {
-                                        Label(app, systemImage: inList ? "checkmark.circle.fill" : "plus.circle")
-                                            .font(.caption)
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 4)
-                                            .background(Capsule().fill(inList ? Color.accentColor.opacity(0.25) : Color.secondary.opacity(0.12)))
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                    }
-                }
-            } header: {
-                Text("Diğer uygulamalar")
-            } footer: {
-                Text("Ekrana düşen bildirim banner'larını Erişilebilirlik izniyle okur. Rahatsız Etme açıkken banner çıkmadığı için o bildirimler yakalanmaz.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

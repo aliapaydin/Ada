@@ -181,20 +181,6 @@ enum WidgetKind: String, CaseIterable, Identifiable {
     }
 }
 
-enum NotificationFilterMode: String, CaseIterable, Identifiable {
-    case all, only, except
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .all: return "Tüm uygulamalar"
-        case .only: return "Sadece listedekiler"
-        case .except: return "Listedekiler hariç"
-        }
-    }
-}
-
 @MainActor
 final class AdaSettings: ObservableObject {
     static let shared = AdaSettings()
@@ -238,12 +224,6 @@ final class AdaSettings: ObservableObject {
     @Published var peekDuration: Double { didSet { d.set(peekDuration, forKey: "peekDuration") } }
     @Published var notificationSound: Bool { didSet { d.set(notificationSound, forKey: "notificationSound") } }
 
-    // Diğer uygulamaların bildirimleri
-    @Published var captureNotifications: Bool { didSet { d.set(captureNotifications, forKey: "captureNotifications") } }
-    @Published var hideSystemBanners: Bool { didSet { d.set(hideSystemBanners, forKey: "hideSystemBanners") } }
-    @Published var notificationFilter: NotificationFilterMode { didSet { d.set(notificationFilter.rawValue, forKey: "notificationFilter") } }
-    @Published var notificationApps: String { didSet { d.set(notificationApps, forKey: "notificationApps") } }
-
     // Widget ayarları
     @Published var worldClocks: String { didSet { d.set(worldClocks, forKey: "worldClocks") } }
     @Published var metarStation: String { didSet { d.set(metarStation, forKey: "metarStation") } }
@@ -285,10 +265,6 @@ final class AdaSettings: ObservableObject {
             "token": "",
             "peekDuration": 4.0,
             "notificationSound": true,
-            "captureNotifications": false,
-            "hideSystemBanners": false,
-            "notificationFilter": NotificationFilterMode.all.rawValue,
-            "notificationApps": "",
             "worldClocks": "Europe/Istanbul, Africa/Cairo, Asia/Manila",
             "metarStation": "LTFM",
             "githubUser": "aliapaydin",
@@ -333,10 +309,6 @@ final class AdaSettings: ObservableObject {
         peekDuration = d.double(forKey: "peekDuration")
         notificationSound = d.bool(forKey: "notificationSound")
 
-        captureNotifications = d.bool(forKey: "captureNotifications")
-        hideSystemBanners = d.bool(forKey: "hideSystemBanners")
-        notificationFilter = NotificationFilterMode(rawValue: d.string(forKey: "notificationFilter") ?? "") ?? .all
-        notificationApps = d.string(forKey: "notificationApps") ?? ""
 
         worldClocks = d.string(forKey: "worldClocks") ?? ""
         metarStation = d.string(forKey: "metarStation") ?? "LTFM"
@@ -351,32 +323,10 @@ final class AdaSettings: ObservableObject {
         autoInstallUpdates = d.bool(forKey: "autoInstallUpdates")
     }
 
-    /// "Slack, Mesajlar" -> ["Slack", "Mesajlar"]
-    var notificationAppList: [String] {
-        notificationApps
-            .components(separatedBy: CharacterSet(charactersIn: ",;\n"))
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-    }
-
     var worldClockZones: [TimeZone] {
         worldClocks
             .components(separatedBy: CharacterSet(charactersIn: ",; \n"))
             .compactMap { TimeZone(identifier: $0.trimmingCharacters(in: .whitespaces)) }
-    }
-
-    var appFilter: AppFilter {
-        AppFilter(mode: notificationFilter, apps: Set(notificationAppList.map { $0.lowercased() }))
-    }
-
-    func toggleNotificationApp(_ app: String) {
-        var list = notificationAppList
-        if let i = list.firstIndex(where: { $0.caseInsensitiveCompare(app) == .orderedSame }) {
-            list.remove(at: i)
-        } else {
-            list.append(app)
-        }
-        notificationApps = list.joined(separator: ", ")
     }
 
     var launchAtLogin: Bool {

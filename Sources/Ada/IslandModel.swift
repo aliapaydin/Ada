@@ -63,8 +63,6 @@ final class IslandModel: ObservableObject {
     @Published var notchSize = CGSize(width: 185, height: 32)
     /// Ayarlar penceresinde seçili bölüm
     @Published var settingsSection: String? = "general"
-    /// Bildirimi yakalanan uygulamalar (ayarlarda hızlı seçim için)
-    @Published var seenApps: [String] = []
     /// Günün sözü widget'ında "başka söz" sayacı
     @Published var quoteOffset = 0
     /// Ayarlar açıkken widget'lar düzenlenebilir (titreşir, sürüklenir)
@@ -154,12 +152,6 @@ final class IslandModel: ObservableObject {
         case .dark: return false
         case .system: return !systemIsDark
         }
-    }
-
-    func noteSeenApp(_ app: String) {
-        guard app != "Bildirim", !seenApps.contains(app) else { return }
-        seenApps.insert(app, at: 0)
-        if seenApps.count > 20 { seenApps.removeLast() }
     }
 
     func addMessage(_ message: IslandMessage) {

@@ -18,7 +18,7 @@ ekolayzeri ya da geri sayımı notch'un iki yanında gösterir.
 
 - **🎵 Medya:** Spotify, Apple Music ve tarayıcıdaki Spotify Web / YouTube / YouTube Music / SoundCloud. Kapaktan renk alan arka plan parlaması, akıcı ilerleme çubuğu.
 - **⏱ Zamanlayıcı sekmesi:** Zamanlayıcı, turlu kronometre ve Odak (Pomodoro) modları.
-- **📥 Bildirimler:** Diğer uygulamaların bildirimlerini adada göster (isteğe bağlı sistem banner'ını gizle), ya da yerel ağdan HTTP ile bildirim gönder.
+- **📥 Bildirimler:** Yerel ağdan HTTP ile bildirim gönder (Raspberry Pi, script'ler, CI…); zamanlayıcı, odak ve su hatırlatmaları da buraya düşer.
 - **🧩 Widget kütüphanesi:** Saat, hava durumu, ay takvimi, etkinlikler, pil, sistem, hızlı not, pano geçmişi, dosya rafı, ayna, döviz ve altın, dünya saatleri, METAR, ağ hızı, su takibi, uygulama başlatıcı, günün sözü, GitHub katkıları.
 - **✋ Düzenleme modu:** Ayarlar açıkken widget'lar titrer; sürükleyip sırala, ➖ ile kaldır.
 - **🌗 Açık / koyu tema**, üç animasyon stili, kapak rengine göre vurgu.
@@ -42,7 +42,6 @@ ekolayzeri ya da geri sayımı notch'un iki yanında gösterir.
 |---|---|
 | Spotify / Music / tarayıcıyı okumak | İlk seferde "Ada, X'i denetlemek istiyor" → İzin ver |
 | Tarayıcı sekmeleri | Chrome: Görünüm › Geliştirici › "Apple Events'ten JavaScript'e izin ver" |
-| Diğer uygulamaların bildirimleri, medya tuşları | Erişilebilirlik |
 | Ayna widget'ı | Kamera |
 | Takvim widget'ları | Takvimler |
 

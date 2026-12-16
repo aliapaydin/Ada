@@ -62,7 +62,6 @@ final class IslandController {
     private var closeWork: DispatchWorkItem?
     private var peekWork: DispatchWorkItem?
     private var server: NotificationServer?
-    private let watcher = NotificationWatcher()
     private var dragPoll: Timer?
     private var dragCountAtRest = 0
     private var settingsWindow: NSWindow?
@@ -165,43 +164,6 @@ final class IslandController {
         model.timer.onFinish = { [weak self] in
             self?.deliver(IslandMessage(title: "Süre doldu ⏰", body: "Zamanlayıcı bitti",
                                         app: "Zamanlayıcı", icon: "timer"))
-        }
-
-        // Diğer uygulamaların bildirimleri
-        watcher.onNotification = { [weak self] captured in self?.handleCaptured(captured) }
-        settings.$captureNotifications
-            .removeDuplicates()
-            .receive(on: RunLoop.main)
-            .sink { [weak self] on in
-                guard let self else { return }
-                if on {
-                    if !MediaKeys.isTrusted { MediaKeys.requestTrust() }
-                    self.watcher.start()
-                } else {
-                    self.watcher.stop()
-                }
-            }
-            .store(in: &bag)
-        Publishers.CombineLatest3(settings.$hideSystemBanners, settings.$notificationFilter, settings.$notificationApps)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in
-                guard let self else { return }
-                self.watcher.update(hideBanners: self.settings.hideSystemBanners, filter: self.settings.appFilter)
-            }
-            .store(in: &bag)
-
-        // Sistem teması (Açık/Koyu) takibi
-        updateSystemAppearance()
-        DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
-            object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                // effectiveAppearance kısa bir gecikmeyle güncelleniyor
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-                    MainActor.assumeIsolated { self?.updateSystemAppearance() }
-                }
-            }
         }
 
         // Otomatik güncelleme (GitHub Releases)
@@ -392,29 +354,6 @@ final class IslandController {
         }
         if playSound && settings.notificationSound { NSSound(named: "Tink")?.play() }
         peek(.inbox)
-    }
-
-    private func handleCaptured(_ n: CapturedNotification) {
-        model.noteSeenApp(n.app)
-        guard settings.appFilter.allows(n.app) else { return }
-        // Sistem zaten kendi sesini çaldığı için ikinci bir ses çalma
-        deliver(IslandMessage(title: n.title,
-                              body: n.body.isEmpty ? nil : n.body,
-                              app: n.app,
-                              icon: nil,
-                              bundleID: Self.bundleID(forAppNamed: n.app)),
-                playSound: false)
-    }
-
-    private static func bundleID(forAppNamed name: String) -> String? {
-        if let running = NSWorkspace.shared.runningApplications.first(where: { $0.localizedName == name }) {
-            return running.bundleIdentifier
-        }
-        for folder in ["/Applications", "/System/Applications", "/System/Applications/Utilities"] {
-            let url = URL(fileURLWithPath: folder).appendingPathComponent("\(name).app")
-            if let id = Bundle(url: url)?.bundleIdentifier { return id }
-        }
-        return nil
     }
 
     func peek(_ tab: IslandModel.Tab) {

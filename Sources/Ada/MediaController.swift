@@ -93,19 +93,16 @@ final class MediaController: ObservableObject {
         }
         let kind = t.kind
         Task {
-            var handled = false
             switch kind {
             case .spotify:
-                handled = await ScriptRunner.run("tell application \"Spotify\" to \(command.appleScript)") != nil
+                _ = await ScriptRunner.run("tell application \"Spotify\" to \(command.appleScript)")
             case .music:
-                handled = await ScriptRunner.run("tell application \"Music\" to \(command.appleScript)") != nil
+                _ = await ScriptRunner.run("tell application \"Music\" to \(command.appleScript)")
             case .browser(let app, let ref):
-                let out = await ScriptRunner.run(Self.browserControlScript(app: app, ref: ref, command: command))
-                handled = out == "ok"
+                _ = await ScriptRunner.run(Self.browserControlScript(app: app, ref: ref, command: command))
             case .system:
-                handled = false
+                break   // sistem geneli kaynak yalnızca okunur
             }
-            if !handled { MediaKeys.send(command) }
             try? await Task.sleep(nanoseconds: 400_000_000)
             await self.poll()
         }
