@@ -18,9 +18,9 @@ struct HomeBackdrop: View {
             // Okunabilirlik: notch çevresi ve alt kısım biraz daha koyu/açık
             let edge = isLight ? Color.white : Color.black
             LinearGradient(stops: [
-                .init(color: edge.opacity(isLight ? 0.55 : 0.6), location: 0),
-                .init(color: edge.opacity(isLight ? 0.15 : 0.15), location: 0.3),
-                .init(color: edge.opacity(isLight ? 0.25 : 0.35), location: 1)
+                .init(color: edge.opacity(isLight ? 0.55 : 0.65), location: 0),
+                .init(color: edge.opacity(isLight ? 0.2 : 0.3), location: 0.3),
+                .init(color: edge.opacity(isLight ? 0.3 : 0.45), location: 1)
             ], startPoint: .top, endPoint: .bottom)
         }
         .allowsHitTesting(false)
@@ -188,7 +188,7 @@ struct SkyScene {
         let a = hidden ? 0.25 : 1.0
 
         gc.fill(Path(ellipseIn: CGRect(x: x - 160, y: y - 160, width: 320, height: 320)),
-                with: .radialGradient(Gradient(colors: [core.color.opacity(0.55 * a), core.color.opacity(0)]),
+                with: .radialGradient(Gradient(colors: [core.color.opacity(0.4 * a), core.color.opacity(0)]),
                                       center: c, startRadius: 0, endRadius: 160))
         // Yavaşça dönen ışınlar
         if !hidden {
@@ -199,7 +199,7 @@ struct SkyScene {
                 ray.addLine(to: CGPoint(x: x + cos(ang - 0.05) * 130, y: y + sin(ang - 0.05) * 130))
                 ray.addLine(to: CGPoint(x: x + cos(ang + 0.05) * 130, y: y + sin(ang + 0.05) * 130))
                 ray.closeSubpath()
-                gc.fill(ray, with: .radialGradient(Gradient(colors: [core.color.opacity(0.16), .clear]),
+                gc.fill(ray, with: .radialGradient(Gradient(colors: [core.color.opacity(0.1), .clear]),
                                                    center: c, startRadius: 10, endRadius: 130))
             }
         }

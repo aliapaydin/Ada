@@ -328,9 +328,14 @@ struct WidgetCard<Content: View>: View {
                         .fill(Color.white.opacity(hover ? 1 : 0.85))
                         .shadow(color: .black.opacity(hover ? 0.12 : 0.07), radius: hover ? 10 : 6, y: 3)
                 } else {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(LinearGradient(colors: [Color.white.opacity(hover ? 0.13 : 0.10), Color.white.opacity(0.035)],
-                                             startPoint: .top, endPoint: .bottom))
+                    // Buzlu cam: bulanık zemin + koyu ton + üstte hafif ışık
+                    let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    shape
+                        .fill(.ultraThinMaterial)
+                        .overlay(shape.fill(Color.black.opacity(hover ? 0.40 : 0.48)))
+                        .overlay(shape.fill(LinearGradient(colors: [Color.white.opacity(hover ? 0.10 : 0.07), .clear],
+                                                           startPoint: .top, endPoint: .center)))
+                        .shadow(color: .black.opacity(0.3), radius: 10, y: 4)
                 }
             }
             .overlay(
