@@ -13,9 +13,21 @@ jobs:
   release:
     runs-on: macos-latest
     steps:
+      - name: Yerelde yayınlanmış mı?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -qx Ada.zip; then
+            echo "Ada.zip zaten yüklü, derleme atlanıyor"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.check.outputs.skip != 'true'
 
       - name: Sürüm numarasını etiketten al
+        if: steps.check.outputs.skip != 'true'
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
@@ -23,14 +35,17 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Derle
+        if: steps.check.outputs.skip != 'true'
         run: ./build-app.sh
 
       - name: Paketle
+        if: steps.check.outputs.skip != 'true'
         run: |
           cd build
           ditto -c -k --keepParent Ada.app Ada.zip
 
       - name: Release oluştur
+        if: steps.check.outputs.skip != 'true'
         uses: softprops/action-gh-release@v2
         with:
           name: Ada ${{ env.VERSION }}

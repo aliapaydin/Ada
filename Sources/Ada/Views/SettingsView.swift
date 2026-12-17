@@ -33,6 +33,7 @@ struct SettingsView: View {
                 case .widgets: WidgetsPane(settings: settings, weather: weather, calendar: calendar,
                                            shortcuts: model.shortcuts, countdowns: model.countdowns)
                 case .notifications: NotificationsPane(settings: settings, model: model)
+                case .crab: CrabPane(settings: settings, crab: model.crab)
                 case .about: AboutPane(settings: settings, updater: model.updater)
                 }
             }
@@ -43,7 +44,7 @@ struct SettingsView: View {
 }
 
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case general, appearance, media, widgets, notifications, about
+    case general, appearance, media, widgets, notifications, crab, about
 
     var id: String { rawValue }
 
@@ -54,6 +55,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .media: return "Medya"
         case .widgets: return "Widget'lar"
         case .notifications: return "Bildirimler"
+        case .crab: return "Yengeç"
         case .about: return "Hakkında"
         }
     }
@@ -65,6 +67,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .media: return "music.note"
         case .widgets: return "square.grid.2x2.fill"
         case .notifications: return "bell.badge.fill"
+        case .crab: return "face.smiling.inverse"
         case .about: return "info.circle.fill"
         }
     }
@@ -76,6 +79,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .media: return .pink
         case .widgets: return .orange
         case .notifications: return .red
+        case .crab: return .orange
         case .about: return .blue
         }
     }
@@ -97,6 +101,98 @@ struct LabeledSlider: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .frame(width: 64, alignment: .trailing)
+        }
+    }
+}
+
+// MARK: - Yengeç
+
+struct CrabPane: View {
+    @ObservedObject var settings: AdaSettings
+    @ObservedObject var crab: Crab
+
+    var body: some View {
+        Form {
+            Section {
+                VStack(spacing: 10) {
+                    ZStack(alignment: .top) {
+                        CrabFigure(mood: crab.mood, accessories: crab.accessories, look: .zero, seated: true)
+                            .frame(width: 130, height: 130)
+                            .contentShape(Rectangle())
+                            .onTapGesture { crab.tickle() }
+                    }
+                    Text("Yengeç 🦀")
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                    Text(moodText)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    HStack {
+                        Button("Gıdıkla 🤭") { crab.giggle() }
+                        Button("Bir şey söyle 💬") { crab.chatterNow() }
+                        Button("Takla at 🤸") { crab.tickle() }
+                        Button("Saklambaç 🙈") { crab.startHide() }
+                            .disabled(!settings.crabNotch || crab.hiding)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .listRowBackground(Color.clear)
+            }
+
+            Section {
+                Toggle("Notch'un yanında otursun", isOn: $settings.crabNotch)
+                Toggle("Menü çubuğunda gidip gelsin", isOn: $settings.crabMenuBar)
+            } header: {
+                Text("Nerede yaşasın?")
+            } footer: {
+                Text("Menüdeki yengeç RunCat gibi işlemci yükü arttıkça daha hızlı koşar. İkisi birden açıksa kendi aralarında sohbet ederler.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Kişilik") {
+                Picker("Konuşkanlık", selection: $settings.crabChattiness) {
+                    Text("Sessiz").tag(0)
+                    Text("Ara sıra").tag(1)
+                    Text("Geveze").tag(2)
+                }
+                .pickerStyle(.segmented)
+                TextField("Sana nasıl hitap etsin?", text: $settings.userName)
+            }
+
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Müzik çalınca kulaklık takıp dans eder", systemImage: "headphones")
+                    Label("İşlemci zorlanınca terler, koşar", systemImage: "flame.fill")
+                    Label("Uzun süre dokunmazsan uyur, gece daha erken", systemImage: "moon.zzz.fill")
+                    Label("Yağmurda şemsiye, soğukta atkı, güneşte gözlük", systemImage: "cloud.sun.rain.fill")
+                    Label("Pomodoro odağında gözlük takıp ciddileşir", systemImage: "eyeglasses")
+                    Label("Üstüne gelince sevilmekten mutlu olur, tıklayınca gıdıklanır", systemImage: "hand.tap.fill")
+                    Label("Ada açılınca içinde gezinir, arada adaya saklanır: aç ve gözlerini bul 🙈", systemImage: "eyes")
+                }
+                .font(.callout)
+            } header: {
+                Text("Neler yapar?")
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var moodText: String {
+        switch crab.mood {
+        case .idle: return crab.hiding ? "Adanın içinde saklanıyor 🙈" : "Keyfi yerinde"
+        case .dance: return "Müzikle dans ediyor"
+        case .sweat: return "İşlemci yüzünden terliyor"
+        case .tired: return "Pil azaldı, yorgun"
+        case .sleep: return "Uyuyor… zzz"
+        case .focus: return "Seninle birlikte odaklanıyor"
+        case .pet: return "Sevilmekten mutlu"
+        case .giggle: return "Kıkır kıkır gülüyor"
+        case .celebrate: return "Kutlama yapıyor"
+        case .wave: return "El sallıyor"
+        case .flip: return "Takla atıyor"
+        case .alert: return "Bir şey haber veriyor"
         }
     }
 }

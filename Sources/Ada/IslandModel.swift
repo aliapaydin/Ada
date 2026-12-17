@@ -108,6 +108,9 @@ final class IslandModel: ObservableObject {
     let devices: DeviceBatteryService
     let news: NewsService
     let countdowns: CountdownStore
+    /// Maskot 🦀 (ilk erişimde oluşur)
+    lazy var crab: Crab = Crab(settings: settings, stats: stats, media: media,
+                               weather: weather, pomodoro: pomodoro, water: water)
 
     let expandedHeight: CGFloat = 250
     /// Kapalıyken notch'un iki yanında açılan "canlı aktivite" alanı
@@ -139,6 +142,23 @@ final class IslandModel: ObservableObject {
         devices = DeviceBatteryService()
         news = NewsService()
         countdowns = CountdownStore()
+    }
+
+    /// Notch yengeci şu an ekranda mı?
+    var crabVisible: Bool {
+        settings.crabNotch && (expanded || !crab.hiding)
+    }
+
+    /// Yengecin yeri: ortaya göre yatay kayma ve üstten mesafe
+    var crabPlacement: (dx: CGFloat, top: CGFloat) {
+        if expanded {
+            if crab.hiding {
+                // Adanın içinde bir yerde, sadece gözleri dışarıda
+                return (expandedSize.width * (crab.hideSpot.x - 0.5), expandedSize.height * crab.hideSpot.y - 18)
+            }
+            return (expandedSize.width / 2 - 34 + crab.wanderX, expandedSize.height - 20)
+        }
+        return (collapsedSize.width / 2 + 24, max(0, (notchSize.height - 36) / 2))
     }
 
     var expandedSize: CGSize {

@@ -67,6 +67,8 @@ final class IslandController {
     private var alertedMeetings = Set<String>()
     private var dragCountAtRest = 0
     private var settingsWindow: NSWindow?
+    private var menuCrab: MenuBarCrab?
+    private var lastLookUpdate = Date.distantPast
 
     init(model: IslandModel) {
         self.model = model
@@ -96,7 +98,34 @@ final class IslandController {
 
         // Açıkken tıklanabilir, kapalıyken alttaki menü çubuğuna tıklamalar geçsin
         model.$expanded
-            .sink { [weak self] expanded in self?.panel?.ignoresMouseEvents = !expanded }
+            .removeDuplicates()
+            .sink { [weak self] expanded in
+                self?.model.crab.islandChanged(expanded)
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.updateMouseIgnore() } }
+            }
+            .store(in: &bag)
+
+        // Yengeç 🦀
+        model.crab.start()
+        model.crab.$hovering
+            .removeDuplicates()
+            .sink { [weak self] _ in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.updateMouseIgnore() } }
+            }
+            .store(in: &bag)
+        model.media.$track
+            .map { $0?.title ?? "" }
+            .removeDuplicates()
+            .sink { [weak self] title in self?.model.crab.songChanged(title) }
+            .store(in: &bag)
+        let menuCrab = MenuBarCrab(crab: model.crab, stats: model.stats)
+        menuCrab.onOpenSettings = { [weak self] in self?.openSettings() }
+        self.menuCrab = menuCrab
+        settings.$crabMenuBar
+            .removeDuplicates()
+            .sink { [weak self] on in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.menuCrab?.setEnabled(on) } }
+            }
             .store(in: &bag)
 
         installMouseMonitors()
@@ -255,6 +284,7 @@ final class IslandController {
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 350_000_000)
             guard let url = await ScreenshotTaker.capture() else { return }
+            self.model.crab.screenshotTaken()
             self.model.shelf.add([url])
             self.deliver(IslandMessage(title: "Ekran görüntüsü alındı 📸",
                                        body: "Masaüstüne kaydedildi, panoya kopyalandı ve rafa eklendi",
@@ -286,6 +316,7 @@ final class IslandController {
         let p = NSEvent.mouseLocation
         if !model.expanded, insideCollapsed(p) {
             closeWork?.cancel(); closeWork = nil
+            model.crab.fileDragStarted()
             model.tab = .home
             model.expanded = true
             model.focusShelf = true
@@ -344,6 +375,42 @@ final class IslandController {
 
     private func insideExpanded(_ p: NSPoint) -> Bool {
         islandRect(expanded: true).insetBy(dx: -10, dy: -10).contains(p)
+            || (model.crabVisible && crabRect().insetBy(dx: -4, dy: -4).contains(p))
+    }
+
+    /// Yengecin ekrandaki yeri (36x36)
+    private func crabRect() -> NSRect {
+        let place = model.crabPlacement
+        return NSRect(x: screen.frame.midX + place.dx - 18,
+                      y: screen.frame.maxY - place.top - 36,
+                      width: 36, height: 36)
+    }
+
+    private func updateCrabHover(_ p: NSPoint) {
+        guard model.crabVisible else {
+            if model.crab.hovering { model.crab.hovering = false }
+            return
+        }
+        let rect = crabRect()
+        let inside = rect.insetBy(dx: -2, dy: -2).contains(p)
+        if inside != model.crab.hovering { model.crab.hovering = inside }
+
+        // Gözleriyle imleci takip etsin (yakındaysa)
+        let now = Date()
+        guard now.timeIntervalSince(lastLookUpdate) > 0.08 else { return }
+        lastLookUpdate = now
+        let dx = p.x - rect.midX, dy = p.y - rect.midY
+        let dist = hypot(dx, dy)
+        let target: CGPoint = dist < 400
+            ? CGPoint(x: max(-1, min(1, dx / 160)), y: max(-1, min(1, -dy / 120)))
+            : .zero
+        if abs(target.x - model.crab.look.x) > 0.05 || abs(target.y - model.crab.look.y) > 0.05 {
+            model.crab.look = target
+        }
+    }
+
+    private func updateMouseIgnore() {
+        panel?.ignoresMouseEvents = !(model.expanded || model.crab.hovering)
     }
 
     private func insideCollapsed(_ p: NSPoint) -> Bool {
@@ -352,6 +419,7 @@ final class IslandController {
 
     private func handleMouse() {
         let p = NSEvent.mouseLocation
+        updateCrabHover(p)
         if model.expanded {
             if insideExpanded(p) {
                 closeWork?.cancel(); closeWork = nil
@@ -408,6 +476,7 @@ final class IslandController {
     // MARK: Bildirim & peek
 
     private func deliver(_ message: IslandMessage, playSound: Bool = true) {
+        model.crab.react(to: message)
         withAnimation(settings.animationStyle.animation) {
             model.addMessage(message)
         }

@@ -121,23 +121,48 @@ final class Updater: ObservableObject {
         }
         state = .downloading
         do {
-            let (downloaded, _) = try await URLSession.shared.download(from: url)
+            let (downloaded, response) = try await URLSession.shared.download(from: url)
+            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                state = .failed("İndirme başarısız (HTTP \(http.statusCode)). Sürümde Ada.zip dosyası var mı?")
+                return
+            }
             let fm = FileManager.default
             let work = fm.temporaryDirectory.appendingPathComponent("ada-update-\(UUID().uuidString)")
             try fm.createDirectory(at: work, withIntermediateDirectories: true)
             let zip = work.appendingPathComponent("Ada.zip")
             try fm.moveItem(at: downloaded, to: zip)
 
+            let size = (try? fm.attributesOfItem(atPath: zip.path)[.size] as? Int) ?? 0
+            guard size > 100_000 else {
+                state = .failed("İndirilen dosya çok küçük (\(size) bayt), bozuk ya da yanlış dosya yüklenmiş")
+                return
+            }
+
             state = .installing
-            guard await Self.run("/usr/bin/ditto", ["-x", "-k", zip.path, work.path]) == 0,
-                  let newApp = try fm.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)
-                    .first(where: { $0.pathExtension == "app" }) else {
-                state = .failed("İndirilen paket açılamadı")
+            let extract = work.appendingPathComponent("x")
+            try fm.createDirectory(at: extract, withIntermediateDirectories: true)
+            var result = await Self.run("/usr/bin/ditto", ["-x", "-k", zip.path, extract.path])
+            if result.status != 0 {
+                // Yedek yol: unzip
+                result = await Self.run("/usr/bin/unzip", ["-q", "-o", zip.path, "-d", extract.path])
+            }
+            guard result.status == 0 else {
+                let detail = result.output.split(separator: "\n").first.map(String.init) ?? "kod \(result.status)"
+                state = .failed("Zip açılamadı: \(detail)")
+                return
+            }
+            guard let newApp = Self.findApp(in: extract) else {
+                let items = ((try? fm.contentsOfDirectory(atPath: extract.path)) ?? [])
+                    .filter { $0 != "__MACOSX" }
+                    .prefix(4)
+                    .joined(separator: ", ")
+                state = .failed("Zip içinde Ada.app bulunamadı (içerik: \(items.isEmpty ? "boş" : items))")
                 return
             }
             // Güvenlik: yalnızca aynı uygulamayla değiştir
             guard Bundle(url: newApp)?.bundleIdentifier == Bundle.main.bundleIdentifier else {
-                state = .failed("İndirilen paket Ada değil")
+                let found = Bundle(url: newApp)?.bundleIdentifier ?? "kimliksiz"
+                state = .failed("İndirilen paket Ada değil (\(newApp.lastPathComponent), \(found))")
                 return
             }
 
@@ -165,20 +190,39 @@ final class Updater: ObservableObject {
         }
     }
 
-    private static func run(_ tool: String, _ arguments: [String]) async -> Int32 {
-        await withCheckedContinuation { (continuation: CheckedContinuation<Int32, Never>) in
+    /// .app paketini en fazla 3 seviye derinlikte arar (__MACOSX hariç)
+    private static func findApp(in dir: URL, depth: Int = 0) -> URL? {
+        let fm = FileManager.default
+        guard depth <= 3,
+              let items = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.isDirectoryKey]) else { return nil }
+        if let app = items.first(where: { $0.pathExtension == "app" && $0.lastPathComponent != "__MACOSX" }) {
+            return app
+        }
+        for item in items where item.lastPathComponent != "__MACOSX" {
+            let isDir = (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+            if isDir, let app = findApp(in: item, depth: depth + 1) { return app }
+        }
+        return nil
+    }
+
+    private static func run(_ tool: String, _ arguments: [String]) async -> (status: Int32, output: String) {
+        await withCheckedContinuation { (continuation: CheckedContinuation<(status: Int32, output: String), Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: tool)
                 p.arguments = arguments
+                let pipe = Pipe()
                 p.standardOutput = FileHandle.nullDevice
-                p.standardError = FileHandle.nullDevice
+                p.standardError = pipe
                 do {
                     try p.run()
+                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
                     p.waitUntilExit()
-                    continuation.resume(returning: p.terminationStatus)
+                    let text = String(data: data, encoding: .utf8)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    continuation.resume(returning: (p.terminationStatus, text))
                 } catch {
-                    continuation.resume(returning: -1)
+                    continuation.resume(returning: (-1, error.localizedDescription))
                 }
             }
         }

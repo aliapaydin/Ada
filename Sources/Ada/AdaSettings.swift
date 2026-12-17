@@ -276,6 +276,13 @@ final class AdaSettings: ObservableObject {
     @Published var autoCheckUpdates: Bool { didSet { d.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
     @Published var autoInstallUpdates: Bool { didSet { d.set(autoInstallUpdates, forKey: "autoInstallUpdates") } }
 
+    // Yengeç 🦀
+    @Published var userName: String { didSet { d.set(userName, forKey: "userName") } }
+    @Published var crabNotch: Bool { didSet { d.set(crabNotch, forKey: "crabNotch") } }
+    @Published var crabMenuBar: Bool { didSet { d.set(crabMenuBar, forKey: "crabMenuBar") } }
+    /// 0 sessiz, 1 ara sıra, 2 geveze
+    @Published var crabChattiness: Int { didSet { d.set(crabChattiness, forKey: "crabChattiness") } }
+
     private init() {
         let defaults: [String: Any] = [
             "startTab": StartTab.home.rawValue,
@@ -315,6 +322,10 @@ final class AdaSettings: ObservableObject {
             "cardBlur": 0.6,
             "autoCheckUpdates": true,
             "autoInstallUpdates": true,
+            "userName": "Ali",
+            "crabNotch": true,
+            "crabMenuBar": true,
+            "crabChattiness": 1,
             "pomodoroWork": 25,
             "pomodoroShortBreak": 5,
             "pomodoroLongBreak": 15,
@@ -370,6 +381,10 @@ final class AdaSettings: ObservableObject {
         cardBlur = d.double(forKey: "cardBlur")
         autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")
         autoInstallUpdates = d.bool(forKey: "autoInstallUpdates")
+        userName = d.string(forKey: "userName") ?? "Ali"
+        crabNotch = d.bool(forKey: "crabNotch")
+        crabMenuBar = d.bool(forKey: "crabMenuBar")
+        crabChattiness = min(2, max(0, d.integer(forKey: "crabChattiness")))
     }
 
     var newsFeedList: [String] {

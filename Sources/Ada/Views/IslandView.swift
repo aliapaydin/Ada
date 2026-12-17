@@ -63,6 +63,9 @@ struct IslandView: View {
         }
         .shadow(color: .black.opacity(model.expanded ? (lightExpanded ? 0.22 : 0.55) : 0), radius: 22, y: 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .overlay {
+            NotchCrabLayer(model: model, crab: model.crab, settings: settings)
+        }
         .foregroundStyle(.primary)
         .environment(\.colorScheme, lightExpanded ? .light : .dark)
         .environment(\.cardStyle, CardStyle(darkness: settings.cardDarkness, blur: settings.cardBlur))

@@ -26,6 +26,11 @@ ekolayzeri ya da geri sayımı notch'un iki yanında gösterir.
 - **🌗 Açık / koyu tema**, üç animasyon stili, kapak rengine göre vurgu.
 - **🔄 Otomatik güncelleme:** Yeni sürüm çıkınca kendini günceller.
 
+
+## 🦀 Yengeç
+
+Ada'nın maskotu. İki tane var: biri notch'un yanında oturur, diğeri menü çubuğunda RunCat gibi yan yan koşar (işlemci yükü arttıkça hızlanır). Ruh hali müziğe, işlemciye, pile, saate ve havaya göre değişir; kulaklık, şemsiye, atkı, gözlük takar. Arada konuşur, birbirleriyle sohbet eder, kıkır kıkır güler. Tıklayınca gıdıklanır, üstüne gelince sevilir. Ada açılınca içinde gezinir, arada adaya saklanır: aç ve gözlerini bul 🙈.
+
 ## Kurulum
 
 1. [Releases](https://github.com/aliapaydin/Ada/releases/latest) sayfasından `Ada.zip`'i indir, aç ve `Ada.app`'i **Uygulamalar** klasörüne taşı.
