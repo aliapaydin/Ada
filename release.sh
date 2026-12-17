@@ -21,7 +21,7 @@ if [ "$MODE" = "--local" ]; then
     rm -f build/Ada.zip
     (cd build && ditto -c -k --keepParent Ada.app Ada.zip)
     # Paketi doğrula: içinde Ada.app olmalı
-    unzip -l build/Ada.zip | grep -q "Ada.app/Contents/Info.plist" || { echo "❌ Ada.zip içinde Ada.app yok"; exit 1; }
+    LIST="$(unzip -l build/Ada.zip)"; grep -q "Ada.app/Contents/Info.plist" <<< "$LIST" || { echo "❌ Ada.zip içinde Ada.app yok"; exit 1; }
     gh release create "v$VERSION" build/Ada.zip --title "Ada $VERSION" --notes "$MESSAGE" --target "$(git rev-parse HEAD)"
     echo "🚀 v$VERSION yerelde derlendi ve yayınlandı: https://github.com/aliapaydin/Ada/releases"
 else
