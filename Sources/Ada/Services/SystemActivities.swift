@@ -4,7 +4,7 @@ import CoreAudio
 import Network
 import SwiftUI
 
-/// Notch'un iki yanında kısa süre görünen sistem olayı (şarj, AirPods, Wi‑Fi, indirme…)
+/// Notch'un iki yanında kısa süre görünen sistem olayı (şarj, AirPods, Wi‑Fi)
 struct SystemActivity: Identifiable, Equatable {
     let id = UUID()
     let icon: String
@@ -40,11 +40,6 @@ final class SystemActivityMonitor: ObservableObject {
     private var pathMonitor: NWPathMonitor?
     private var lastOnline: Bool?
 
-    // İndirmeler
-    private var downloadSource: DispatchSourceFileSystemObject?
-    private var downloadPoll: Timer?
-    private var downloading = false
-
     // Pil
     private var warnedLevel = 100
 
@@ -74,13 +69,6 @@ final class SystemActivityMonitor: ObservableObject {
 
         startAudioWatch()
         startNetworkWatch()
-
-        settings.$liveDownloads
-            .removeDuplicates()
-            .sink { [weak self] on in
-                DispatchQueue.main.async { MainActor.assumeIsolated { on ? self?.startDownloadWatch() : self?.stopDownloadWatch() } }
-            }
-            .store(in: &bag)
     }
 
     // MARK: Gösterim
@@ -215,64 +203,6 @@ final class SystemActivityMonitor: ObservableObject {
         } else {
             show(SystemActivity(icon: "wifi.slash", color: .red, text: "Yok"), for: 4)
             onEvent?("İnternet gitti 😱 kablolar mı koptu?")
-        }
-    }
-
-    // MARK: İndirmeler
-
-    private var downloadsURL: URL? {
-        FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-    }
-
-    private func startDownloadWatch() {
-        guard downloadSource == nil, let url = downloadsURL else { return }
-        let fd = open(url.path, O_EVTONLY)
-        guard fd >= 0 else { return }
-        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename], queue: .main)
-        source.setEventHandler { [weak self] in
-            MainActor.assumeIsolated { self?.scanDownloads() }
-        }
-        source.setCancelHandler { close(fd) }
-        source.resume()
-        downloadSource = source
-        scanDownloads()
-    }
-
-    private func stopDownloadWatch() {
-        downloadSource?.cancel()
-        downloadSource = nil
-        downloadPoll?.invalidate()
-        downloadPoll = nil
-        downloading = false
-        persistent = nil
-    }
-
-    private func scanDownloads() {
-        guard let url = downloadsURL,
-              let names = try? FileManager.default.contentsOfDirectory(atPath: url.path) else { return }
-        let partial = names.filter { name in
-            [".crdownload", ".download", ".part", ".partial", ".opdownload"].contains { name.hasSuffix($0) }
-        }
-        if !partial.isEmpty {
-            if !downloading {
-                downloading = true
-                // Tamamlanmayı kaçırmamak için indirme sürerken ara ara bak
-                downloadPoll?.invalidate()
-                downloadPoll = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.scanDownloads() }
-                }
-            }
-            persistent = SystemActivity(icon: "arrow.down.circle.fill", color: .blue,
-                                        text: partial.count > 1 ? "\(partial.count)" : nil,
-                                        trailingSymbol: partial.count > 1 ? nil : "ellipsis", ongoing: true)
-        } else if downloading {
-            downloading = false
-            downloadPoll?.invalidate()
-            downloadPoll = nil
-            persistent = nil
-            show(SystemActivity(icon: "arrow.down.circle.fill", color: .green,
-                                trailingSymbol: "checkmark.circle.fill"), for: 3)
-            onEvent?("İndirme bitti 📥 bakalım ne gelmiş")
         }
     }
 }

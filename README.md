@@ -29,7 +29,7 @@ ekolayzeri ya da geri sayımı notch'un iki yanında gösterir.
 
 ## ⚡️ Sistem canlı aktiviteleri
 
-Şarj takılınca dolan pil, pil azalınca uyarı, AirPods / Bluetooth kulaklık bağlanınca simgesi, internet gidip gelince Wi‑Fi simgesi, İndirilenler'e bir şey inerken indirme göstergesi notch'un iki yanında birkaç saniye görünür. Müzik artık notch'u genişletmez (macOS'un kendi göstergesi yeter).
+Şarj takılınca dolan pil, pil azalınca uyarı, AirPods / Bluetooth kulaklık bağlanınca simgesi, internet gidip gelince Wi‑Fi simgesi, notch'un iki yanında birkaç saniye görünür. İndirmeler notch'u genişletmez: adayı açınca İndirilenler sekmesinde süren indirmeler (ilerleme, hız, kalan süre) ve son inen dosyalar görünür. Müzik artık notch'u genişletmez (macOS'un kendi göstergesi yeter).
 
 ## ⏳ Geri sayımlar
 

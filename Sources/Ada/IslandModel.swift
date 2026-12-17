@@ -37,13 +37,14 @@ enum TimerMode: String, CaseIterable {
 @MainActor
 final class IslandModel: ObservableObject {
     enum Tab: String, CaseIterable {
-        case home, media, timer, inbox
+        case home, media, timer, downloads, inbox
 
         var symbol: String {
             switch self {
             case .home: return "square.grid.2x2.fill"
             case .media: return "music.note"
             case .timer: return "timer"
+            case .downloads: return "arrow.down.circle.fill"
             case .inbox: return "tray.full.fill"
             }
         }
@@ -53,6 +54,7 @@ final class IslandModel: ObservableObject {
             case .home: return "Ana sayfa"
             case .media: return "Medya"
             case .timer: return "Zamanlayıcı"
+            case .downloads: return "İndirilenler"
             case .inbox: return "Bildirimler"
             }
         }
@@ -109,6 +111,7 @@ final class IslandModel: ObservableObject {
     let news: NewsService
     let countdowns: CountdownStore
     let system: SystemActivityMonitor
+    let downloads = DownloadsStore()
     /// Menü çubuğu görünüyor mu (tam ekranda gizlenir)
     @Published var menuBarVisible = true
     /// Geri sayım sekmesinde yeni geri sayım ekleniyor
@@ -170,6 +173,11 @@ final class IslandModel: ObservableObject {
 
     var expandedSize: CGSize {
         CGSize(width: settings.expandedWidth, height: expandedHeight)
+    }
+
+    /// Başlıkta görünen sekmeler (İndirilenler ayardan kapatılabilir)
+    var visibleTabs: [Tab] {
+        Tab.allCases.filter { $0 != .downloads || settings.liveDownloads }
     }
 
     /// Zamanlayıcı / kronometre / odak sürüyor mu (müzik artık notch'u genişletmiyor)

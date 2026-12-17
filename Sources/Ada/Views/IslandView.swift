@@ -287,6 +287,9 @@ struct ExpandedView: View {
                 case .timer:
                     TimerView(model: model, timer: timer, pomodoro: pomodoro, stopwatch: stopwatch, ns: ns)
                         .transition(.blurFade)
+                case .downloads:
+                    DownloadsView(model: model, store: model.downloads)
+                        .transition(.blurFade)
                 case .inbox:
                     InboxView(model: model)
                         .transition(.blurFade)
@@ -307,10 +310,11 @@ struct HeaderBar: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: 4) {
-                ForEach(IslandModel.Tab.allCases, id: \.self) { tab in
+                ForEach(model.visibleTabs, id: \.self) { tab in
                     TabButton(tab: tab,
                               selected: model.tab == tab,
-                              unread: model.unread,
+                              dot: tab == .inbox ? model.unread > 0 : (tab == .downloads && !model.downloads.active.isEmpty),
+                              dotColor: tab == .downloads ? .blue : .red,
                               ns: ns) { model.tab = tab }
                 }
             }
@@ -352,15 +356,17 @@ struct HeaderBar: View {
 struct TabButton: View {
     let tab: IslandModel.Tab
     let selected: Bool
-    let unread: Int
+    let dot: Bool
+    let dotColor: Color
     let ns: Namespace.ID
     let action: () -> Void
     @State private var hover = false
 
-    init(tab: IslandModel.Tab, selected: Bool, unread: Int, ns: Namespace.ID, action: @escaping () -> Void) {
+    init(tab: IslandModel.Tab, selected: Bool, dot: Bool, dotColor: Color, ns: Namespace.ID, action: @escaping () -> Void) {
         self.tab = tab
         self.selected = selected
-        self.unread = unread
+        self.dot = dot
+        self.dotColor = dotColor
         self.ns = ns
         self.action = action
     }
@@ -379,8 +385,8 @@ struct TabButton: View {
                     }
                 }
                 .overlay(alignment: .topTrailing) {
-                    if tab == .inbox && unread > 0 {
-                        Circle().fill(Color.red)
+                    if dot {
+                        Circle().fill(dotColor)
                             .frame(width: 7, height: 7)
                             .offset(x: -4, y: 2)
                             .transition(.scale)

@@ -354,11 +354,11 @@ struct AppearancePane: View {
                 Toggle("Şarj takıldı / çıkarıldı, pil azaldı", isOn: $settings.liveCharging)
                 Toggle("AirPods ve Bluetooth ses aygıtları", isOn: $settings.liveAudio)
                 Toggle("İnternet bağlantısı geldi / gitti", isOn: $settings.liveNetwork)
-                Toggle("İndirmeler (İndirilenler klasörü)", isOn: $settings.liveDownloads)
+                Toggle("İndirilenler sekmesi (süren indirmeler ve son dosyalar)", isOn: $settings.liveDownloads)
             } header: {
                 Text("Sistem canlı aktiviteleri")
             } footer: {
-                Text("Olay olunca notch'un iki yanında birkaç saniye görünür. İndirmeler için macOS bir kez İndirilenler klasörü izni isteyebilir.")
+                Text("Şarj, ses aygıtı ve internet olayları notch'un iki yanında birkaç saniye görünür. İndirmeler notch'u genişletmez; adayı açınca İndirilenler sekmesinde görünür. macOS bir kez İndirilenler klasörü izni isteyebilir.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

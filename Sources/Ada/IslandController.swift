@@ -125,6 +125,25 @@ final class IslandController {
             .store(in: &bag)
         model.system.start()
 
+        // İndirilenler sekmesi
+        model.downloads.objectWillChange
+            .sink { [weak self] _ in self?.model.objectWillChange.send() }
+            .store(in: &bag)
+        model.downloads.onFinished = { [weak self] name in
+            self?.model.crab.systemEvent("İndirme bitti 📥 \(name.count > 28 ? String(name.prefix(26)) + "…" : name)")
+        }
+        settings.$liveDownloads
+            .removeDuplicates()
+            .sink { [weak self] on in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        self?.model.downloads.setEnabled(on)
+                        if !on, self?.model.tab == .downloads { self?.model.tab = .home }
+                    }
+                }
+            }
+            .store(in: &bag)
+
         // Tam ekranda / menü çubuğu gizliyken yengeç görünmesin
         model.$menuBarVisible
             .removeDuplicates()
