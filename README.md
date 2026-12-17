@@ -29,7 +29,7 @@ ekolayzeri ya da geri sayımı notch'un iki yanında gösterir.
 
 ## 🦀 Yengeç
 
-Ada'nın maskotu. İki tane var: biri notch'un yanında oturur, diğeri menü çubuğunda RunCat gibi yan yan koşar (işlemci yükü arttıkça hızlanır). Ruh hali müziğe, işlemciye, pile, saate ve havaya göre değişir; kulaklık, şemsiye, atkı, gözlük takar. Arada konuşur, birbirleriyle sohbet eder, kıkır kıkır güler. Tıklayınca gıdıklanır, üstüne gelince sevilir. Ada açılınca içinde gezinir, arada adaya saklanır: aç ve gözlerini bul 🙈.
+Ada'nın maskotu, notch'un yanında oturan tek bir yengeç. Sabahları günaydın deyip kahvesini içer, öğleden sonra çay ister misin diye sorar, cuma akşamı hafta sonunu kutlar, espri yapar. Kopyaladığın şeyi eline kâğıt alıp okuyup yorumlar (şifreye benzeyenlere bakmaz), hangi uygulamada çalıştığını fark eder, çalan şarkı hakkında fikrini söyler. Menü çubuğunda sağa doğru gezinir, aşağı sarkıp klavyeye uzanır, bazen düşüp başı döner. Durmadan kıpırdanır: etrafa bakar, kabuğunu parlatır, esner, sıkılır, coşar. Ada açılınca içinde gezinir, arada adaya saklanır: aç ve gözlerini bul 🙈.
 
 ## Kurulum
 

@@ -67,7 +67,6 @@ final class IslandController {
     private var alertedMeetings = Set<String>()
     private var dragCountAtRest = 0
     private var settingsWindow: NSWindow?
-    private var menuCrab: MenuBarCrab?
     private var lastLookUpdate = Date.distantPast
 
     init(model: IslandModel) {
@@ -114,19 +113,17 @@ final class IslandController {
             }
             .store(in: &bag)
         model.media.$track
-            .map { $0?.title ?? "" }
-            .removeDuplicates()
-            .sink { [weak self] title in self?.model.crab.songChanged(title) }
+            .map { ($0?.title ?? "", $0?.artist ?? "") }
+            .removeDuplicates(by: { $0.0 == $1.0 })
+            .sink { [weak self] song in self?.model.crab.songChanged(title: song.0, artist: song.1) }
             .store(in: &bag)
-        let menuCrab = MenuBarCrab(crab: model.crab, stats: model.stats)
-        menuCrab.onOpenSettings = { [weak self] in self?.openSettings() }
-        self.menuCrab = menuCrab
-        settings.$crabMenuBar
-            .removeDuplicates()
-            .sink { [weak self] on in
-                DispatchQueue.main.async { MainActor.assumeIsolated { self?.menuCrab?.setEnabled(on) } }
-            }
-            .store(in: &bag)
+        // Menü çubuğunda ne kadar gezinebilir (pencerenin dışına taşmasın)
+        model.crab.layout = { [weak self] in
+            guard let self else { return (150, 32) }
+            let half = (self.model.expandedSize.width + 90) / 2
+            let base = self.model.collapsedSize.width / 2 + 24
+            return (max(30, half - base - 26), self.model.notchSize.height)
+        }
 
         installMouseMonitors()
 
@@ -381,9 +378,10 @@ final class IslandController {
     /// Yengecin ekrandaki yeri (36x36)
     private func crabRect() -> NSRect {
         let place = model.crabPlacement
-        return NSRect(x: screen.frame.midX + place.dx - 18,
-                      y: screen.frame.maxY - place.top - 36,
-                      width: 36, height: 36)
+        let size = 36 * model.crab.scale
+        return NSRect(x: screen.frame.midX + place.dx - size / 2,
+                      y: screen.frame.maxY - place.top - size,
+                      width: size, height: size)
     }
 
     private func updateCrabHover(_ p: NSPoint) {

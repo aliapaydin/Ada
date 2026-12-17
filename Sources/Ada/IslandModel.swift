@@ -109,8 +109,8 @@ final class IslandModel: ObservableObject {
     let news: NewsService
     let countdowns: CountdownStore
     /// Maskot 🦀 (ilk erişimde oluşur)
-    lazy var crab: Crab = Crab(settings: settings, stats: stats, media: media,
-                               weather: weather, pomodoro: pomodoro, water: water)
+    lazy var crab: Crab = Crab(settings: settings, stats: stats, media: media, weather: weather,
+                               pomodoro: pomodoro, water: water, calendar: calendar)
 
     let expandedHeight: CGFloat = 250
     /// Kapalıyken notch'un iki yanında açılan "canlı aktivite" alanı
@@ -156,9 +156,10 @@ final class IslandModel: ObservableObject {
                 // Adanın içinde bir yerde, sadece gözleri dışarıda
                 return (expandedSize.width * (crab.hideSpot.x - 0.5), expandedSize.height * crab.hideSpot.y - 18)
             }
-            return (expandedSize.width / 2 - 34 + crab.wanderX, expandedSize.height - 20)
+            return (expandedSize.width / 2 - 34 + crab.offset.width, expandedSize.height - 20 + crab.offset.height)
         }
-        return (collapsedSize.width / 2 + 24, max(0, (notchSize.height - 36) / 2))
+        return (collapsedSize.width / 2 + 24 + crab.offset.width,
+                max(0, (notchSize.height - 36) / 2) + crab.offset.height)
     }
 
     var expandedSize: CGSize {

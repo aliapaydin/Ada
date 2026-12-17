@@ -115,12 +115,11 @@ struct CrabPane: View {
         Form {
             Section {
                 VStack(spacing: 10) {
-                    ZStack(alignment: .top) {
-                        CrabFigure(mood: crab.mood, accessories: crab.accessories, look: .zero, seated: true)
-                            .frame(width: 130, height: 130)
-                            .contentShape(Rectangle())
-                            .onTapGesture { crab.tickle() }
-                    }
+                    CrabFigure(mood: crab.mood, accessories: crab.accessories, look: .zero,
+                               seated: true, walking: crab.walking, facingLeft: crab.facingLeft)
+                        .frame(width: 130, height: 130)
+                        .contentShape(Rectangle())
+                        .onTapGesture { crab.tickle() }
                     Text("Yengeç 🦀")
                         .font(.system(size: 20, weight: .bold, design: .rounded))
                     Text(moodText)
@@ -129,29 +128,27 @@ struct CrabPane: View {
                     HStack {
                         Button("Gıdıkla 🤭") { crab.giggle() }
                         Button("Bir şey söyle 💬") { crab.chatterNow() }
-                        Button("Takla at 🤸") { crab.tickle() }
+                        Button("Espri yap 😂") { crab.tellJoke() }
+                        Button("Kahve ☕️") { crab.drinkCoffee() }
+                        Button("Çay 🫖") { crab.drinkTea() }
+                    }
+                    HStack {
+                        Button("Gezin 🚶") { crab.stroll() }
+                        Button("Sarkıl 🙃") { crab.hangDown() }
+                        Button("Düş 😱") { crab.fallDown() }
                         Button("Saklambaç 🙈") { crab.startHide() }
                             .disabled(!settings.crabNotch || crab.hiding)
                     }
-                    .buttonStyle(.bordered)
+                    .disabled(!settings.crabNotch)
                 }
+                .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
                 .listRowBackground(Color.clear)
             }
 
             Section {
-                Toggle("Notch'un yanında otursun", isOn: $settings.crabNotch)
-                Toggle("Menü çubuğunda gidip gelsin", isOn: $settings.crabMenuBar)
-            } header: {
-                Text("Nerede yaşasın?")
-            } footer: {
-                Text("Menüdeki yengeç RunCat gibi işlemci yükü arttıkça daha hızlı koşar. İkisi birden açıksa kendi aralarında sohbet ederler.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section("Kişilik") {
+                Toggle("Yengeç notch'un yanında yaşasın", isOn: $settings.crabNotch)
                 Picker("Konuşkanlık", selection: $settings.crabChattiness) {
                     Text("Sessiz").tag(0)
                     Text("Ara sıra").tag(1)
@@ -159,16 +156,25 @@ struct CrabPane: View {
                 }
                 .pickerStyle(.segmented)
                 TextField("Sana nasıl hitap etsin?", text: $settings.userName)
+            } header: {
+                Text("Kişilik")
+            } footer: {
+                Text("Gezin, sarkıl ve düş düğmeleri yalnızca ada kapalıyken çalışır, yengeç menü çubuğunda hareket eder.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Müzik çalınca kulaklık takıp dans eder", systemImage: "headphones")
-                    Label("İşlemci zorlanınca terler, koşar", systemImage: "flame.fill")
-                    Label("Uzun süre dokunmazsan uyur, gece daha erken", systemImage: "moon.zzz.fill")
-                    Label("Yağmurda şemsiye, soğukta atkı, güneşte gözlük", systemImage: "cloud.sun.rain.fill")
-                    Label("Pomodoro odağında gözlük takıp ciddileşir", systemImage: "eyeglasses")
-                    Label("Üstüne gelince sevilmekten mutlu olur, tıklayınca gıdıklanır", systemImage: "hand.tap.fill")
+                    Label("Sabahları günaydın der, kahvesini içer, öğleden sonra çay ister misin diye sorar", systemImage: "cup.and.saucer.fill")
+                    Label("Cuma akşamı hafta sonu sevinci, pazartesi sendromu, öğle arası hatırlatması", systemImage: "calendar")
+                    Label("Kopyaladığın şeyi eline kâğıt alıp okur, yorum yapar (şifreye benzeyenlere bakmaz)", systemImage: "doc.on.clipboard")
+                    Label("Hangi uygulamada çalıştığını fark eder, uzun süre aynı işteysen esnemeni söyler", systemImage: "laptopcomputer")
+                    Label("Çalan şarkının adını söyler, beğenip beğenmediğini söyler", systemImage: "music.note")
+                    Label("Menü çubuğunda sağa doğru gezinir, aşağı sarkıp klavyeye uzanır, bazen düşer", systemImage: "figure.fall")
+                    Label("Kıpırdanır: etrafa bakar, kabuğunu parlatır, esner, sıkılır, coşar", systemImage: "sparkles")
+                    Label("Müzikte dans eder, işlemci zorlanınca terler, boşta kalınca uyur", systemImage: "headphones")
+                    Label("Yağmurda şemsiye, soğukta atkı, güneşte gözlük takar", systemImage: "cloud.sun.rain.fill")
                     Label("Ada açılınca içinde gezinir, arada adaya saklanır: aç ve gözlerini bul 🙈", systemImage: "eyes")
                 }
                 .font(.callout)
@@ -180,8 +186,9 @@ struct CrabPane: View {
     }
 
     private var moodText: String {
+        if crab.hiding { return "Adanın içinde saklanıyor 🙈" }
         switch crab.mood {
-        case .idle: return crab.hiding ? "Adanın içinde saklanıyor 🙈" : "Keyfi yerinde"
+        case .idle: return "Keyfi yerinde"
         case .dance: return "Müzikle dans ediyor"
         case .sweat: return "İşlemci yüzünden terliyor"
         case .tired: return "Pil azaldı, yorgun"
@@ -193,6 +200,20 @@ struct CrabPane: View {
         case .wave: return "El sallıyor"
         case .flip: return "Takla atıyor"
         case .alert: return "Bir şey haber veriyor"
+        case .coffee: return "Kahvesini yudumluyor ☕️"
+        case .tea: return "Çayını içiyor 🫖"
+        case .reading: return "Kopyaladığın şeyi okuyor 📄"
+        case .bored: return "Biraz sıkıldı"
+        case .excited: return "Coştu!"
+        case .happy: return "Mutlu mutlu sallanıyor"
+        case .groom: return "Kabuğunu parlatıyor ✨"
+        case .stretch: return "Esniyor"
+        case .yawn: return "Esniyor… uykusu var"
+        case .lookAround: return "Etrafa bakınıyor"
+        case .hang: return "Aşağı sarkmış, klavyeye uzanıyor"
+        case .fall: return "Düşüyor! 😱"
+        case .dizzy: return "Başı dönüyor 😵‍💫"
+        case .climb: return "Yerine tırmanıyor"
         }
     }
 }

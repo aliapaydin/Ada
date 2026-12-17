@@ -279,7 +279,6 @@ final class AdaSettings: ObservableObject {
     // Yengeç 🦀
     @Published var userName: String { didSet { d.set(userName, forKey: "userName") } }
     @Published var crabNotch: Bool { didSet { d.set(crabNotch, forKey: "crabNotch") } }
-    @Published var crabMenuBar: Bool { didSet { d.set(crabMenuBar, forKey: "crabMenuBar") } }
     /// 0 sessiz, 1 ara sıra, 2 geveze
     @Published var crabChattiness: Int { didSet { d.set(crabChattiness, forKey: "crabChattiness") } }
 
@@ -324,7 +323,6 @@ final class AdaSettings: ObservableObject {
             "autoInstallUpdates": true,
             "userName": "Ali",
             "crabNotch": true,
-            "crabMenuBar": true,
             "crabChattiness": 1,
             "pomodoroWork": 25,
             "pomodoroShortBreak": 5,
@@ -383,7 +381,6 @@ final class AdaSettings: ObservableObject {
         autoInstallUpdates = d.bool(forKey: "autoInstallUpdates")
         userName = d.string(forKey: "userName") ?? "Ali"
         crabNotch = d.bool(forKey: "crabNotch")
-        crabMenuBar = d.bool(forKey: "crabMenuBar")
         crabChattiness = min(2, max(0, d.integer(forKey: "crabChattiness")))
     }
 
