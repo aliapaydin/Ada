@@ -68,6 +68,7 @@ final class IslandController {
     private var dragCountAtRest = 0
     private var settingsWindow: NSWindow?
     private var lastLookUpdate = Date.distantPast
+    private var menuBarPoll: Timer?
 
     init(model: IslandModel) {
         self.model = model
@@ -117,6 +118,27 @@ final class IslandController {
             .removeDuplicates(by: { $0.0 == $1.0 })
             .sink { [weak self] song in self?.model.crab.songChanged(title: song.0, artist: song.1) }
             .store(in: &bag)
+        // Sistem canlı aktiviteleri (şarj, AirPods, Wi‑Fi, indirme)
+        model.system.onEvent = { [weak self] text in self?.model.crab.systemEvent(text) }
+        model.system.objectWillChange
+            .sink { [weak self] _ in self?.model.objectWillChange.send() }
+            .store(in: &bag)
+        model.system.start()
+
+        // Tam ekranda / menü çubuğu gizliyken yengeç görünmesin
+        model.$menuBarVisible
+            .removeDuplicates()
+            .sink { [weak self] visible in self?.model.crab.stageVisible = visible }
+            .store(in: &bag)
+        menuBarPoll = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateMenuBarVisibility() }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateMenuBarVisibility() }
+        }
+
         // Menü çubuğunda ne kadar gezinebilir (pencerenin dışına taşmasın)
         model.crab.layout = { [weak self] in
             guard let self else { return (150, 32) }
@@ -407,6 +429,51 @@ final class IslandController {
         }
     }
 
+    // MARK: Menü çubuğu görünürlüğü
+
+    private func updateMenuBarVisibility() {
+        let visible = Self.isMenuBarVisible(on: screen)
+        if model.menuBarVisible != visible { model.menuBarVisible = visible }
+    }
+
+    /// Menü çubuğu bu ekranda şu an görünüyor mu?
+    /// Tam ekran uygulamada ya da "menü çubuğunu otomatik gizle" açıkken menü çubuğu penceresi
+    /// ekranın üstüne kayar ya da listeden kaybolur.
+    static func isMenuBarVisible(on screen: NSScreen) -> Bool {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                    kCGNullWindowID) as? [[String: Any]] else { return true }
+        let mainHeight = NSScreen.screens.first?.frame.height ?? screen.frame.height
+        let frame = screen.frame
+        let top = mainHeight - frame.maxY                         // CG koordinatında ekranın üstü
+        let menuLevel = Int(CGWindowLevelForKey(.mainMenuWindow))
+
+        var sawMenuBar = false
+        for info in list {
+            guard let layer = info[kCGWindowLayer as String] as? Int, layer == menuLevel,
+                  let owner = info[kCGWindowOwnerName as String] as? String,
+                  owner == "Window Server" || owner == "WindowServer",
+                  let dict = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dict as CFDictionary) else { continue }
+            sawMenuBar = true
+            let onThisScreen = bounds.midX >= frame.minX && bounds.midX <= frame.maxX
+            if onThisScreen && bounds.height > 10 && bounds.minY >= top - 2 && bounds.minY <= top + 2 {
+                return true
+            }
+        }
+        if sawMenuBar { return false }
+
+        // Menü çubuğu penceresi hiç bulunamadıysa: öndeki uygulama tam ekran mı?
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return true }
+        for info in list {
+            guard let owner = info[kCGWindowOwnerPID as String] as? Int32, owner == pid,
+                  let layer = info[kCGWindowLayer as String] as? Int, layer == 0,
+                  let dict = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dict as CFDictionary) else { continue }
+            if abs(bounds.width - frame.width) < 2 && abs(bounds.height - frame.height) < 2 { return false }
+        }
+        return true
+    }
+
     private func updateMouseIgnore() {
         panel?.ignoresMouseEvents = !(model.expanded || model.crab.hovering)
     }
@@ -423,7 +490,9 @@ final class IslandController {
                 closeWork?.cancel(); closeWork = nil
                 model.peeking = false
             } else if !model.peeking, closeWork == nil, NSEvent.pressedMouseButtons == 0 {
-                closeWork = schedule(after: settings.closeDelay) { [weak self] in
+                // Geri sayım eklerken fare kayarsa hemen kapanmasın
+                let delay = model.countdownEditing ? max(3, settings.closeDelay) : settings.closeDelay
+                closeWork = schedule(after: delay) { [weak self] in
                     guard let self else { return }
                     self.closeWork = nil
                     // Sürükleme sürerken kapanma

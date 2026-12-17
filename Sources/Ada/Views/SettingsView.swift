@@ -347,7 +347,20 @@ struct AppearancePane: View {
                 LabeledSlider(title: "Açık genişlik", value: $settings.expandedWidth, range: 580...820) {
                     "\(Int($0)) pt"
                 }
-                Toggle("Kapalıyken canlı aktivite göster (kapak, ekolayzer, geri sayım)", isOn: $settings.showLiveActivity)
+                Toggle("Zamanlayıcı, kronometre ve odak notch'un yanında görünsün", isOn: $settings.showLiveActivity)
+            }
+
+            Section {
+                Toggle("Şarj takıldı / çıkarıldı, pil azaldı", isOn: $settings.liveCharging)
+                Toggle("AirPods ve Bluetooth ses aygıtları", isOn: $settings.liveAudio)
+                Toggle("İnternet bağlantısı geldi / gitti", isOn: $settings.liveNetwork)
+                Toggle("İndirmeler (İndirilenler klasörü)", isOn: $settings.liveDownloads)
+            } header: {
+                Text("Sistem canlı aktiviteleri")
+            } footer: {
+                Text("Olay olunca notch'un iki yanında birkaç saniye görünür. İndirmeler için macOS bir kez İndirilenler klasörü izni isteyebilir.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -616,7 +629,11 @@ struct WidgetsPane: View {
             Section {
                 ForEach(countdowns.sorted) { event in
                     HStack {
-                        Text(event.emoji)
+                        if let symbol = event.symbol {
+                            Image(systemName: symbol).foregroundStyle(.orange).frame(width: 20)
+                        } else {
+                            Text(event.emoji)
+                        }
                         VStack(alignment: .leading) {
                             Text(event.title)
                             Text(event.date.formatted(.dateTime.day().month(.wide).year().locale(TR.locale)))
@@ -624,7 +641,7 @@ struct WidgetsPane: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Text(event.daysLeft >= 0 ? "\(event.daysLeft) gün" : "geçti")
+                        Text(CountdownEvent.remainingText(to: event.date))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                         Button { withAnimation(.smooth) { countdowns.remove(event.id) } } label: {

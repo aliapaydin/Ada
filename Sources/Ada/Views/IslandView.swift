@@ -72,6 +72,7 @@ struct IslandView: View {
         .animation(.easeInOut(duration: 0.35), value: lightExpanded)
         .animation(anim, value: model.expanded)
         .animation(anim, value: model.hasLiveActivity)
+        .animation(anim, value: model.system.current)
         .animation(anim, value: model.tab)
         .animation(.easeInOut(duration: 0.8), value: media.artworkColor)
     }
@@ -178,9 +179,14 @@ struct CollapsedActivity: View {
     }
 
     @ViewBuilder private var leading: some View {
-        if media.isPlaying {
-            ArtworkView(image: media.artwork, size: 22, corner: 6, accent: model.accent)
-                .matchedGeometryEffect(id: "artwork", in: ns)
+        if let activity = model.shownSystemActivity {
+            Image(systemName: activity.icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(activity.color)
+                .symbolEffect(.bounce, value: activity.id)
+                .symbolEffect(.pulse, isActive: activity.ongoing)
+                .transition(.blurFade)
+                .id(activity.id)
         } else if timer.isRunning {
             Image(systemName: "timer")
                 .font(.system(size: 13, weight: .semibold))
@@ -200,7 +206,11 @@ struct CollapsedActivity: View {
     }
 
     @ViewBuilder private var trailing: some View {
-        if timer.isRunning {
+        if let activity = model.shownSystemActivity {
+            SystemActivityTrailing(activity: activity)
+                .transition(.blurFade)
+                .id(activity.id)
+        } else if timer.isRunning {
             Text(timer.label)
                 .font(.system(size: 11, weight: .semibold).monospacedDigit())
                 .foregroundStyle(model.accent)
@@ -218,9 +228,34 @@ struct CollapsedActivity: View {
                     .font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Color.yellow)
             }
-        } else if media.isPlaying {
-            EqualizerBars(color: model.accent, height: 12)
-                .frame(width: 18, height: 12)
+        }
+    }
+}
+
+/// Sistem olayının sağ kulağı: pil, yazı ya da simge
+struct SystemActivityTrailing: View {
+    let activity: SystemActivity
+
+    var body: some View {
+        if let level = activity.battery {
+            VStack(spacing: 1) {
+                BatteryGlyph(level: level, charging: activity.charging,
+                             color: level <= 0.2 && !activity.charging ? .red : (activity.charging ? .green : .white))
+                if let text = activity.text {
+                    Text(text)
+                        .font(.system(size: 8.5, weight: .bold).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.85))
+                }
+            }
+        } else if let text = activity.text {
+            Text(text)
+                .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                .foregroundStyle(activity.color)
+        } else if let symbol = activity.trailingSymbol {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(symbol.hasPrefix("xmark") ? Color.secondary : (symbol == "ellipsis" ? activity.color : Color.green))
+                .symbolEffect(.variableColor.iterative, isActive: symbol == "ellipsis")
         }
     }
 }

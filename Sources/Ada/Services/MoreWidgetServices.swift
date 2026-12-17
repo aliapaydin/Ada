@@ -504,6 +504,8 @@ struct CountdownEvent: Identifiable, Codable, Equatable {
     var emoji: String
     var date: Date
     var created = Date()
+    /// SF Symbol (yeni eklenenlerde); yoksa emoji gösterilir
+    var symbol: String? = nil
 
     var daysLeft: Int {
         let cal = Calendar.current
@@ -514,6 +516,25 @@ struct CountdownEvent: Identifiable, Codable, Equatable {
         let total = date.timeIntervalSince(created)
         guard total > 0 else { return 1 }
         return min(1, max(0, Date().timeIntervalSince(created) / total))
+    }
+
+    /// Saat bilgisi de olan (gece yarısı olmayan) geri sayım mı
+    var hasTime: Bool {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return (c.hour ?? 0) != 0 || (c.minute ?? 0) != 0
+    }
+
+    /// "12 gün 5 saat", "04:12:09", "Geçti"
+    static func remainingText(to date: Date, now: Date = Date()) -> String {
+        let interval = date.timeIntervalSince(now)
+        guard interval > 0 else { return "Geçti" }
+        let total = Int(interval)
+        let days = total / 86400
+        let hours = (total % 86400) / 3600
+        let minutes = (total % 3600) / 60
+        let seconds = total % 60
+        if days > 0 { return hours > 0 ? "\(days) gün \(hours) saat" : "\(days) gün" }
+        return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
     }
 }
 
@@ -548,6 +569,10 @@ final class CountdownStore: ObservableObject {
 
     func add(title: String, emoji: String, date: Date) {
         events.append(CountdownEvent(title: title, emoji: emoji.isEmpty ? "📅" : emoji, date: date))
+    }
+
+    func add(title: String, symbol: String, date: Date) {
+        events.append(CountdownEvent(title: title, emoji: "📅", date: date, symbol: symbol))
     }
 
     func remove(_ id: UUID) {

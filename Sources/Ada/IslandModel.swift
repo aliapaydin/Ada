@@ -108,6 +108,11 @@ final class IslandModel: ObservableObject {
     let devices: DeviceBatteryService
     let news: NewsService
     let countdowns: CountdownStore
+    let system: SystemActivityMonitor
+    /// Menü çubuğu görünüyor mu (tam ekranda gizlenir)
+    @Published var menuBarVisible = true
+    /// Geri sayım sekmesinde yeni geri sayım ekleniyor
+    @Published var countdownEditing = false
     /// Maskot 🦀 (ilk erişimde oluşur)
     lazy var crab: Crab = Crab(settings: settings, stats: stats, media: media, weather: weather,
                                pomodoro: pomodoro, water: water, calendar: calendar)
@@ -142,11 +147,12 @@ final class IslandModel: ObservableObject {
         devices = DeviceBatteryService()
         news = NewsService()
         countdowns = CountdownStore()
+        system = SystemActivityMonitor(settings: AdaSettings.shared, stats: stats)
     }
 
     /// Notch yengeci şu an ekranda mı?
     var crabVisible: Bool {
-        settings.crabNotch && (expanded || !crab.hiding)
+        settings.crabNotch && (expanded || (!crab.hiding && menuBarVisible))
     }
 
     /// Yengecin yeri: ortaya göre yatay kayma ve üstten mesafe
@@ -166,9 +172,19 @@ final class IslandModel: ObservableObject {
         CGSize(width: settings.expandedWidth, height: expandedHeight)
     }
 
+    /// Zamanlayıcı / kronometre / odak sürüyor mu (müzik artık notch'u genişletmiyor)
+    var hasTimerActivity: Bool {
+        settings.showLiveActivity && (timer.isRunning || stopwatch.running || pomodoro.running)
+    }
+
     var hasLiveActivity: Bool {
-        settings.showLiveActivity
-            && (media.isPlaying || timer.isRunning || stopwatch.running || pomodoro.running)
+        hasTimerActivity || system.current != nil
+    }
+
+    /// Kapalı halde gösterilecek sistem olayı (kısa olaylar her şeyin önüne geçer)
+    var shownSystemActivity: SystemActivity? {
+        guard let a = system.current else { return nil }
+        return (system.isTransient || !hasTimerActivity) ? a : nil
     }
 
     var collapsedSize: CGSize {

@@ -729,71 +729,331 @@ struct HeadlineRow: View {
 // MARK: - Geri sayım (Zamanlayıcı sekmesi)
 
 struct CountdownDaysPanel: View {
+    @ObservedObject var model: IslandModel
     @ObservedObject var store: CountdownStore
     let accent: Color
 
     var body: some View {
-        let events = Array(store.sorted.prefix(3))
-        if events.isEmpty {
-            EmptyState(icon: "calendar.badge.clock", title: "Geri sayım yok",
-                       subtitle: "Ayarlar › Widget'lar › Geri sayım günleri'nden ekle")
-        } else {
-            HStack(spacing: 12) {
-                ForEach(events) { event in
-                    CountdownCard(event: event, accent: accent)
-                        .transition(.blurFade.combined(with: .scale(scale: 0.9)))
+        ZStack {
+            if model.countdownEditing {
+                CountdownEditor(store: store, accent: accent) {
+                    withAnimation(.spring(duration: 0.4, bounce: 0.2)) { model.countdownEditing = false }
                 }
-                Spacer(minLength: 0)
+                .transition(.blurFade.combined(with: .scale(scale: 0.96)))
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(store.sorted) { event in
+                            CountdownCard(event: event, accent: accent) {
+                                withAnimation(.spring(duration: 0.35, bounce: 0.2)) { store.remove(event.id) }
+                            }
+                            .transition(.blurFade.combined(with: .scale(scale: 0.9)))
+                        }
+                        AddCountdownCard(accent: accent) {
+                            withAnimation(.spring(duration: 0.4, bounce: 0.2)) { model.countdownEditing = true }
+                        }
+                    }
+                    .padding(.horizontal, 2)
+                    .animation(.spring(duration: 0.4, bounce: 0.25), value: store.events)
+                }
+                .transition(.blurFade)
             }
-            .animation(.spring(duration: 0.4, bounce: 0.25), value: store.events)
         }
+    }
+}
+
+struct AddCountdownCard: View {
+    let accent: Color
+    let action: () -> Void
+    @State private var hover = false
+
+    init(accent: Color, action: @escaping () -> Void) {
+        self.accent = accent
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .frame(width: 50, height: 50)
+                    .background(Circle().fill(accent.opacity(hover ? 0.22 : 0.12)))
+                Text("Geri sayım ekle")
+                    .font(.system(size: 11, weight: .semibold))
+                Text("isim · simge · tarih")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: 120, height: 140)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(hover ? 0.25 : 0.12),
+                                  style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            )
+            .contentShape(Rectangle())
+            .scaleEffect(hover ? 1.03 : 1)
+        }
+        .buttonStyle(.plain)
+        .onHover { h in withAnimation(.smooth(duration: 0.2)) { hover = h } }
     }
 }
 
 struct CountdownCard: View {
     let event: CountdownEvent
     let accent: Color
+    let onDelete: () -> Void
+    @State private var hover = false
 
-    private var big: String {
-        let d = event.daysLeft
-        if d == 0 { return "Bugün!" }
-        if d < 0 { return "\(-d)" }
-        return "\(d)"
-    }
-
-    private var caption: String {
-        let d = event.daysLeft
-        if d == 0 { return "🎉" }
-        return d < 0 ? "gün önceydi" : "gün kaldı"
+    init(event: CountdownEvent, accent: Color, onDelete: @escaping () -> Void) {
+        self.event = event
+        self.accent = accent
+        self.onDelete = onDelete
     }
 
     var body: some View {
-        VStack(spacing: 6) {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            content(now: context.date)
+        }
+        .frame(width: 140, height: 140)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.primary.opacity(0.05)))
+        .overlay(alignment: .topTrailing) {
+            if hover {
+                Button(action: onDelete) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 14))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .padding(6)
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .onHover { h in withAnimation(.smooth(duration: 0.2)) { hover = h } }
+    }
+
+    @ViewBuilder
+    private func content(now: Date) -> some View {
+        let left = event.date.timeIntervalSince(now)
+        VStack(spacing: 5) {
             ZStack {
-                Circle().stroke(Color.primary.opacity(0.08), lineWidth: 6)
+                Circle().stroke(Color.primary.opacity(0.08), lineWidth: 5)
                 Circle()
                     .trim(from: 0, to: event.progress)
                     .stroke(AngularGradient(colors: [accent.opacity(0.4), accent], center: .center),
-                            style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                            style: StrokeStyle(lineWidth: 5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text(event.emoji).font(.system(size: 24))
+                if let symbol = event.symbol {
+                    Image(systemName: symbol)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(accent)
+                } else {
+                    Text(event.emoji).font(.system(size: 22))
+                }
             }
-            .frame(width: 58, height: 58)
-            Text(big)
-                .font(.system(size: event.daysLeft == 0 ? 17 : 22, weight: .bold, design: .rounded).monospacedDigit())
-                .contentTransition(.numericText())
-            Text(caption)
-                .font(.system(size: 9.5, weight: .medium))
-                .foregroundStyle(.secondary)
+            .frame(width: 50, height: 50)
+
+            remaining(left: left, now: now)
+
             Text(event.title)
                 .font(.system(size: 11, weight: .semibold))
                 .lineLimit(1)
-            Text(event.date.formatted(.dateTime.day().month(.abbreviated).year().locale(TR.locale)))
+            Text(event.hasTime
+                 ? event.date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(TR.locale))
+                 : event.date.formatted(.dateTime.day().month(.abbreviated).year().locale(TR.locale)))
                 .font(.system(size: 9))
                 .foregroundStyle(.tertiary)
         }
-        .frame(width: 150)
-        .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.primary.opacity(0.05)))
+    }
+
+    @ViewBuilder
+    private func remaining(left: TimeInterval, now: Date) -> some View {
+        if left <= 0 {
+            Text(event.daysLeft == 0 ? "Bugün! 🎉" : "Geçti")
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+        } else if left < 86400 {
+            Text(CountdownEvent.remainingText(to: event.date, now: now))
+                .font(.system(size: 17, weight: .bold, design: .rounded).monospacedDigit())
+                .contentTransition(.numericText(countsDown: true))
+                .foregroundStyle(accent)
+        } else {
+            let days = Int(left) / 86400
+            let hours = (Int(left) % 86400) / 3600
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text("\(days)")
+                    .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
+                    .contentTransition(.numericText())
+                Text("gün")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                if hours > 0 && days < 30 {
+                    Text("\(hours)")
+                        .font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
+                    Text("sa")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+/// Adanın içinden yeni geri sayım: isim, simge, gün / ay / saat
+struct CountdownEditor: View {
+    let store: CountdownStore
+    let accent: Color
+    let onClose: () -> Void
+
+    @State private var title = ""
+    @State private var symbol = "gift.fill"
+    @State private var day: Int
+    @State private var month: Int
+    @State private var hour: Int
+    @State private var minute: Int
+
+    static let symbols = ["gift.fill", "birthday.cake.fill", "airplane", "beach.umbrella.fill", "heart.fill",
+                          "party.popper.fill", "star.fill", "graduationcap.fill", "briefcase.fill", "car.fill",
+                          "soccerball", "music.note", "gamecontroller.fill", "house.fill", "flag.checkered", "sparkles"]
+
+    init(store: CountdownStore, accent: Color, onClose: @escaping () -> Void) {
+        self.store = store
+        self.accent = accent
+        self.onClose = onClose
+        let next = Calendar.current.date(byAdding: .day, value: 7, to: Date()) ?? Date()
+        let c = Calendar.current.dateComponents([.day, .month], from: next)
+        _day = State(initialValue: c.day ?? 1)
+        _month = State(initialValue: c.month ?? 1)
+        _hour = State(initialValue: 9)
+        _minute = State(initialValue: 0)
+    }
+
+    /// Seçilen gün/ay/saatin bir sonraki gerçekleşmesi
+    private var target: Date {
+        let cal = Calendar.current
+        let now = Date()
+        var year = cal.component(.year, from: now)
+        for _ in 0..<2 {
+            var comps = DateComponents(year: year, month: month, day: 1, hour: hour, minute: minute)
+            let range = cal.date(from: comps).flatMap { cal.range(of: .day, in: .month, for: $0) }
+            comps.day = min(day, range?.count ?? 28)
+            if let d = cal.date(from: comps), d > now { return d }
+            year += 1
+        }
+        return now
+    }
+
+    private var monthName: String {
+        let names = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
+        return names[(month - 1 + 12) % 12]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .frame(width: 32, height: 32)
+                    .background(Circle().fill(accent.opacity(0.16)))
+                    .symbolEffect(.bounce, value: symbol)
+                TextField("Geri sayım adı (ör. Tatil)", text: $title)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .padding(.horizontal, 10)
+                    .frame(width: 190, height: 28)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.08)))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 4) {
+                        ForEach(Self.symbols, id: \.self) { sym in
+                            Button {
+                                withAnimation(.snappy) { symbol = sym }
+                            } label: {
+                                Image(systemName: sym)
+                                    .font(.system(size: 11.5, weight: .semibold))
+                                    .foregroundStyle(symbol == sym ? accent : Color.primary.opacity(0.7))
+                                    .frame(width: 26, height: 26)
+                                    .background(Circle().fill(symbol == sym ? accent.opacity(0.25) : Color.primary.opacity(0.06)))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+
+            HStack(spacing: 8) {
+                ValueStepper(label: "Gün", value: "\(day)", accent: accent,
+                             minus: { day = day <= 1 ? 31 : day - 1 },
+                             plus: { day = day >= 31 ? 1 : day + 1 })
+                ValueStepper(label: "Ay", value: monthName, accent: accent,
+                             minus: { month = month <= 1 ? 12 : month - 1 },
+                             plus: { month = month >= 12 ? 1 : month + 1 })
+                ValueStepper(label: "Saat", value: String(format: "%02d", hour), accent: accent,
+                             minus: { hour = (hour + 23) % 24 },
+                             plus: { hour = (hour + 1) % 24 })
+                ValueStepper(label: "Dakika", value: String(format: "%02d", minute), accent: accent,
+                             minus: { minute = (minute + 55) % 60 },
+                             plus: { minute = (minute + 5) % 60 })
+            }
+
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(target.formatted(.dateTime.day().month(.wide).year().weekday(.wide).hour().minute().locale(TR.locale)))
+                        .font(.system(size: 10.5, weight: .medium))
+                    Text(CountdownEvent.remainingText(to: target) + " kaldı")
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(accent)
+                }
+                Spacer(minLength: 0)
+                Chip("Vazgeç") { onClose() }
+                Chip("Kaydet", tint: accent) {
+                    let name = title.trimmingCharacters(in: .whitespaces)
+                    store.add(title: name.isEmpty ? "Geri sayım" : name, symbol: symbol, date: target)
+                    onClose()
+                }
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+}
+
+/// − değer + kutusu
+struct ValueStepper: View {
+    let label: String
+    let value: String
+    let accent: Color
+    let minus: () -> Void
+    let plus: () -> Void
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Text(label)
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                stepButton("minus", minus)
+                Text(value)
+                    .font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: value)
+                    .frame(minWidth: 38)
+                stepButton("plus", plus)
+            }
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.06)))
+    }
+
+    private func stepButton(_ symbol: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(accent)
+                .frame(width: 22, height: 22)
+                .background(Circle().fill(accent.opacity(0.14)))
+        }
+        .buttonStyle(.plain)
     }
 }

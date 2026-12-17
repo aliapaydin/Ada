@@ -282,6 +282,12 @@ final class AdaSettings: ObservableObject {
     /// 0 sessiz, 1 ara sıra, 2 geveze
     @Published var crabChattiness: Int { didSet { d.set(crabChattiness, forKey: "crabChattiness") } }
 
+    // Sistem canlı aktiviteleri
+    @Published var liveCharging: Bool { didSet { d.set(liveCharging, forKey: "liveCharging") } }
+    @Published var liveAudio: Bool { didSet { d.set(liveAudio, forKey: "liveAudio") } }
+    @Published var liveNetwork: Bool { didSet { d.set(liveNetwork, forKey: "liveNetwork") } }
+    @Published var liveDownloads: Bool { didSet { d.set(liveDownloads, forKey: "liveDownloads") } }
+
     private init() {
         let defaults: [String: Any] = [
             "startTab": StartTab.home.rawValue,
@@ -324,6 +330,10 @@ final class AdaSettings: ObservableObject {
             "userName": "Ali",
             "crabNotch": true,
             "crabChattiness": 1,
+            "liveCharging": true,
+            "liveAudio": true,
+            "liveNetwork": true,
+            "liveDownloads": true,
             "pomodoroWork": 25,
             "pomodoroShortBreak": 5,
             "pomodoroLongBreak": 15,
@@ -382,6 +392,10 @@ final class AdaSettings: ObservableObject {
         userName = d.string(forKey: "userName") ?? "Ali"
         crabNotch = d.bool(forKey: "crabNotch")
         crabChattiness = min(2, max(0, d.integer(forKey: "crabChattiness")))
+        liveCharging = d.bool(forKey: "liveCharging")
+        liveAudio = d.bool(forKey: "liveAudio")
+        liveNetwork = d.bool(forKey: "liveNetwork")
+        liveDownloads = d.bool(forKey: "liveDownloads")
     }
 
     var newsFeedList: [String] {

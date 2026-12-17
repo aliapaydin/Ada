@@ -57,6 +57,15 @@ final class Crab: ObservableObject {
     @Published private(set) var hiding = false
     @Published private(set) var hideSpot = CGPoint(x: 0.5, y: 0.5)
 
+    /// Menü çubuğu görünüyor mu (tam ekranda gizlenir)
+    var stageVisible = true {
+        didSet {
+            guard stageVisible != oldValue, !stageVisible else { return }
+            cancelScript()
+            bubble = nil
+        }
+    }
+
     /// Controller doldurur: menü çubuğunda sağa ne kadar gidebilir, menü çubuğu yüksekliği
     var layout: (@MainActor () -> (strollMax: CGFloat, barHeight: CGFloat))?
 
@@ -132,7 +141,7 @@ final class Crab: ObservableObject {
     // MARK: Konuşma
 
     func say(_ text: String, duration: Double = 4.5) {
-        guard settings.crabNotch else { return }
+        guard settings.crabNotch, stageVisible || islandOpen else { return }
         let b = CrabBubble(text: text)
         bubble = b
         bubbleWork?.cancel()
@@ -221,7 +230,7 @@ final class Crab: ObservableObject {
 
     /// Menü çubuğunda sağa doğru dolaşıp geri gelir
     func stroll() {
-        guard !hiding, !islandOpen else { return }
+        guard stageVisible, !hiding, !islandOpen else { return }
         let maxX = layout?().strollMax ?? 150
         let target = CGFloat.random(in: max(30, maxX * 0.5)...max(40, maxX))
         let go = walkDuration(to: target)
@@ -256,7 +265,7 @@ final class Crab: ObservableObject {
 
     /// Menü çubuğundan aşağı sarkıp klavyeye uzanmaya çalışır; bazen düşer
     func hangDown(forceFall: Bool = false) {
-        guard !hiding, !islandOpen else { return }
+        guard stageVisible, !hiding, !islandOpen else { return }
         let bar = layout?().barHeight ?? 32
         let falls = forceFall || Double.random(in: 0...1) < 0.35
         var steps: [Step] = [
@@ -502,6 +511,13 @@ final class Crab: ObservableObject {
         }
     }
 
+    /// Sistem olayları (AirPods, Wi‑Fi, indirme)
+    func systemEvent(_ text: String) {
+        guard chatty, !scripted, !hiding, ready("system", 60), chance(0.6) else { return }
+        act(.excited, for: 2)
+        say(text, duration: 3.5)
+    }
+
     func fileDragStarted() {
         guard ready("drag", 30) else { return }
         say("Bana ver, rafa koyayım! 📦")
@@ -583,7 +599,7 @@ final class Crab: ObservableObject {
     // MARK: Kıpırdanmalar
 
     private func fidget() {
-        guard settings.crabNotch, !scripted, action == nil, !hiding, !hovering else { return }
+        guard settings.crabNotch, stageVisible, !scripted, action == nil, !hiding, !hovering else { return }
         let base = baseMood(Date())
         guard base == .idle || base == .dance else { return }
         let hour = Calendar.current.component(.hour, from: Date())
@@ -631,7 +647,7 @@ final class Crab: ObservableObject {
     // MARK: Gün içi rutinler
 
     private func checkRoutines(_ now: Date) {
-        guard settings.crabNotch, idleSeconds < 10, !scripted else { return }
+        guard settings.crabNotch, stageVisible, idleSeconds < 10, !scripted else { return }
         let cal = Calendar.current
         let hour = cal.component(.hour, from: now)
         let minute = cal.component(.minute, from: now)
@@ -690,7 +706,7 @@ final class Crab: ObservableObject {
         let pb = NSPasteboard.general
         guard pb.changeCount != pasteboardCount else { return }
         pasteboardCount = pb.changeCount
-        guard chatty, !scripted, !hiding, ready("clip", settings.crabChattiness == 2 ? 30 : 60),
+        guard chatty, stageVisible, !scripted, !hiding, ready("clip", settings.crabChattiness == 2 ? 30 : 60),
               chance(0.5) else { return }
 
         let comment: String?
@@ -870,7 +886,7 @@ final class Crab: ObservableObject {
             return
         }
         guard now >= nextHide else { return }
-        guard chatty, !islandOpen, !scripted, mood == .idle || mood == .dance, idleSeconds < 30 else {
+        guard chatty, stageVisible, !islandOpen, !scripted, mood == .idle || mood == .dance, idleSeconds < 30 else {
             nextHide = now.addingTimeInterval(120)
             return
         }

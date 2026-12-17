@@ -680,12 +680,12 @@ struct NotchCrabLayer: View {
         let place = model.crabPlacement
         let height = 36 * crab.scale
         ZStack(alignment: .top) {
-            if settings.crabNotch && (model.expanded || !crab.hiding) {
+            if model.crabVisible {
                 NotchCrabView(crab: crab, peeking: crab.hiding)
                     .offset(x: place.dx, y: place.top)
                     .transition(.scale.combined(with: .opacity))
             }
-            if settings.crabNotch, let bubble = crab.bubble {
+            if settings.crabNotch, model.expanded || model.menuBarVisible, let bubble = crab.bubble {
                 Group {
                     if model.expanded {
                         // Açıkken yengecin soluna, adanın içine

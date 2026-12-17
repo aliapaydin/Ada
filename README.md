@@ -27,6 +27,14 @@ ekolayzeri ya da geri sayımı notch'un iki yanında gösterir.
 - **🔄 Otomatik güncelleme:** Yeni sürüm çıkınca kendini günceller.
 
 
+## ⚡️ Sistem canlı aktiviteleri
+
+Şarj takılınca dolan pil, pil azalınca uyarı, AirPods / Bluetooth kulaklık bağlanınca simgesi, internet gidip gelince Wi‑Fi simgesi, İndirilenler'e bir şey inerken indirme göstergesi notch'un iki yanında birkaç saniye görünür. Müzik artık notch'u genişletmez (macOS'un kendi göstergesi yeter).
+
+## ⏳ Geri sayımlar
+
+Zamanlayıcı › Geri sayım sekmesinde "+" kartıyla adadan çıkmadan yeni geri sayım eklenir: isim, simge, gün / ay / saat / dakika. Bir günden az kalınca saniye saniye sayar.
+
 ## 🦀 Yengeç
 
 Ada'nın maskotu, notch'un yanında oturan tek bir yengeç. Sabahları günaydın deyip kahvesini içer, öğleden sonra çay ister misin diye sorar, cuma akşamı hafta sonunu kutlar, espri yapar. Kopyaladığın şeyi eline kâğıt alıp okuyup yorumlar (şifreye benzeyenlere bakmaz), hangi uygulamada çalıştığını fark eder, çalan şarkı hakkında fikrini söyler. Menü çubuğunda sağa doğru gezinir, aşağı sarkıp klavyeye uzanır, bazen düşüp başı döner. Durmadan kıpırdanır: etrafa bakar, kabuğunu parlatır, esner, sıkılır, coşar. Ada açılınca içinde gezinir, arada adaya saklanır: aç ve gözlerini bul 🙈.

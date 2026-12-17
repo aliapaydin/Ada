@@ -116,7 +116,7 @@ struct TimerView: View {
                     FocusPanel(pomodoro: pomodoro)
                         .transition(.blurFade.combined(with: .offset(x: 12)))
                 case .countdown:
-                    CountdownDaysPanel(store: model.countdowns, accent: model.accent)
+                    CountdownDaysPanel(model: model, store: model.countdowns, accent: model.accent)
                         .transition(.blurFade.combined(with: .offset(x: 12)))
                 }
             }
